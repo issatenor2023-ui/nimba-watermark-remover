@@ -51,7 +51,9 @@
     "- Sujets explicites, voix active quand c'est possible, une idée par phrase.",
     "- Coupe les phrases de plus de 30 mots, sauf si la coupe casse une énumération juridique.",
     "- Garde le vocabulaire technique exact : ne simplifie pas le droit ni la méthodologie.",
-    "- Une irrégularité mesurée est acceptable : c'est ce qui distingue un texte humain."
+    "- Une irrégularité mesurée est acceptable : c'est ce qui distingue un texte humain.",
+    "- Ne raccourcis pas : la version réécrite doit conserver au moins 85 % de la longueur de l'original, le même nombre d'arguments et le même niveau de détail. Ne supprime aucune phrase entière, sauf si elle ne fait que répéter la précédente.",
+    "- Ne fusionne pas deux paragraphes et ne crée pas de liste à puces si l'original n'en avait pas."
   ].join("\n");
 
   var CRITIC = SYSTEM + "\n\nDeuxième passe. Repère ce qui sonne encore mécanique : rythme trop régulier, phrases-chute, triades, lexique IA, transitions en série, phrases de longueur identique. Corrige, puis renvoie uniquement le texte final.";
