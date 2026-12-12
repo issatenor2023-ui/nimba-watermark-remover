@@ -362,6 +362,15 @@
       }
     } catch (e) { /* stockage indisponible */ }
 
+      if (location.hash.indexOf("#t=") === 0) {
+        try {
+          const bin = atob(location.hash.slice(3));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const text = new TextDecoder("utf-8").decode(bytes);
+          if (text) { setSource("document", text); history.replaceState(null, "", location.pathname + location.search); }
+        } catch (e) { /* hash illisible */ }
+      }
     renderScore({ hits: 0, avg: 0, dev: 0, repeated: 0, index: 0 }, "");
     $("#scoreVal").textContent = "—";
   });
