@@ -546,7 +546,6 @@
   refreshLicence();
   $("#dl").addEventListener("click", async () => {
       try {
-        if (!useKey()) { toast("Essais épuisés : générez une clé dans l'espace licence."); window.open("cles.html", "_blank", "noopener"); return; }
         let blob;
         if (state.docxZip && state.docxXmlNew) {
           state.docxZip.file("word/document.xml", state.docxXmlNew);
