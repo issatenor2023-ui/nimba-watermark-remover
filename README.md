@@ -40,3 +40,16 @@ Tout est traité **dans le navigateur** : aucun fichier n'est envoyé à un serv
 Inspiré de [guillaumemeyer/watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover) (MIT), qui documente les couches A (Unicode) et Fichiers (C2PA/EXIF/XMP/docProps).
 
 À utiliser uniquement sur des contenus que vous avez produits ou que vous êtes autorisé à modifier.
+
+
+## Humaniseur (humanizer.html)
+
+Fenêtre séparée de réécriture humaine, accessible depuis l’application ou en direct.
+
+- Entrée : texte collé, fichier .docx, .txt ou .md ; reprise d’un document nettoyé via le bouton « Humaniser dans une autre fenêtre ».
+- Trois niveaux : léger (formules évidentes), équilibré (formules + rythme), fort (variété, coupes, simplifications).
+- Règles françaises : suppression des clichés de rédaction automatique, remplacement des connecteurs en série, variation des ouvertures, découpage des phrases longues, fusion des phrases trop courtes.
+- Diagnostic : indice de tournures IA avant/après, formules repérées, longueur moyenne et écart-type des phrases, ouvertures répétées.
+- Sortie : document Word (.docx), bouton « Télécharger en Word (.docx) ».
+
+Approche inspirée des projets du topic GitHub [text-humanizer](https://github.com/topics/text-humanizer) ; moteur de règles original, sans appel à un service externe.
