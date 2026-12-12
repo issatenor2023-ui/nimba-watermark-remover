@@ -13,8 +13,9 @@
   function readOptions() {
     const o = {};
     optionIds.forEach((k) => (o[k.toLowerCase()] = $("#opt" + k).checked));
-    o.out = $("#outWord") && $("#outWord").checked ? "word" : "original";
-    o.pdfMode = $("#pdfText") && $("#pdfText").checked ? "text" : "image";
+    const fmt = $("#outFormat") ? $("#outFormat").value : "word-image";
+    o.out = fmt === "original" ? "original" : "word";
+    o.pdfMode = fmt === "word-text" ? "text" : "image";
     return o;
   }
 
@@ -230,10 +231,12 @@
     const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
 
     let sample = "";
+    let fullText = "";
     const docName = lower.get("word/document.xml");
     if (docName) {
       const xml = await zip.file(docName).async("string");
-      sample = xmlToText(xml).slice(0, 6000);
+      fullText = xmlToText(xml);
+      sample = fullText.slice(0, 6000);
     } else {
       const shared = lower.get("xl/sharedstrings.xml");
       if (shared) sample = xmlToText(await zip.file(shared).async("string")).slice(0, 4000);
@@ -242,7 +245,7 @@
         if (slide) sample = xmlToText(await zip.file(slide).async("string")).slice(0, 4000);
       }
     }
-    return { blob, chars, meta, removedParts, notes, hiddenCount, sample };
+    return { blob, chars, meta, removedParts, notes, hiddenCount, sample, fullText };
   }
   function xmlToText(xml) {
     return dec.decode(enc.encode(
@@ -349,12 +352,13 @@
     const before = text;
     const r = cleanText(text, o);
     const blob = new Blob([r.text], { type: "text/plain;charset=utf-8" });
-    return { blob, chars: r.counts, meta, sample: r.text.slice(0, 12000), originalSample: before.slice(0, 12000), notes: [], removedParts: [] };
+    return { blob, chars: r.counts, meta, sample: r.text.slice(0, 12000), fullText: r.text, originalSample: before.slice(0, 12000), notes: [], removedParts: [] };
   }
 
 
   /* ---------- Générateur de documents Word (.docx) ---------- */
   const EMU_CM = 360000;
+  const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   function xmlEsc(s) {
     return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
@@ -390,8 +394,8 @@
       });
       zip.file("word/_rels/document.xml.rels", rels + "</Relationships>");
     }
-    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
-    return { blob, images: images.length };
+    const buf = await zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
+    return { blob: new Blob([buf], { type: DOCX_MIME }), images: images.length };
   }
 
   /* ---------- PDF → Word ---------- */
@@ -577,11 +581,15 @@
       notes,
       hiddenCount: res.hiddenCount || 0,
       sample: res.sample || "",
+      fullText: res.fullText || res.sample || "",
       originalSample: res.originalSample || "",
       bytesBefore: file.size,
       bytesAfter: blobOut.size,
       ms: Math.round(performance.now() - started),
     };
+    if (outKind === "docx" && blobOut.type !== DOCX_MIME) {
+      blobOut = new Blob([await blobOut.arrayBuffer()], { type: DOCX_MIME });
+    }
     item.outBlob = blobOut;
     item.outName = outName;
     item.outUrl = URL.createObjectURL(blobOut);
@@ -658,7 +666,8 @@
       if (item.file.size && r.bytesAfter < item.file.size) metrics.push(metric("−<b>" + fmtSize(item.file.size - r.bytesAfter) + "</b>"));
       metrics.push(metric("<b>" + r.ms + " ms</b>"));
       body = '<div class="summary">' + metrics.join("") + "</div>" + reportDetails(item) + previewMarkup(item) +
-        '<div class="file-foot"><a class="btn btn-primary btn-sm" href="' + item.outUrl + '" download="' + esc(item.outName) + '">Télécharger le fichier nettoyé</a>' +
+        '<div class="file-foot"><a class="btn btn-primary btn-sm" href="' + item.outUrl + '" download="' + esc(item.outName) + '">Télécharger en Word (.docx)</a>' +
+        (r.outKind === "docx" && r.fullText ? '<button class="btn btn-ghost btn-sm" data-humanize="' + item.id + '" type="button">Humaniser dans une autre fenêtre</button>' : "") +
         '<span class="metric">' + esc(item.outName) + "</span></div>";
     }
     return '<article class="file" data-id="' + item.id + '">' + '<div class="file-top">' + head + "</div>" + '<div class="file-body">' + body + "</div></article>";
@@ -831,6 +840,16 @@
   if (sampleBtn) sampleBtn.addEventListener("click", async () => {
     try { addFiles([await buildSampleDocx(), await buildSamplePdf()]); toast("Exemples Word et PDF ajoutés : cliquez sur « Nettoyer et prévisualiser »."); }
     catch (e) { toast("Exemple indisponible : " + e.message); }
+  });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-humanize]");
+    if (!b) return;
+    const item = state.items.find((i) => String(i.id) === b.dataset.humanize);
+    if (!item || !item.report) return;
+    try {
+      sessionStorage.setItem("nimba-humanize", JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText }));
+      window.open("humanizer.html", "_blank", "noopener");
+    } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
   $("#cleanBtn").addEventListener("click", runClean);
   $("#zipBtn").addEventListener("click", downloadZip);
