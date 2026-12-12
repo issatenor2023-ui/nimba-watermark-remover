@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const state = { name: "document", original: "", output: "" };
+  const state = { name: "document", original: "", output: "", docxZip: null, docxXml: null, docxXmlNew: null, docxNotes: 0 };
 
   /* ---------- Dictionnaire de tournures ---------- */
   const BASE = [
@@ -230,11 +230,8 @@
   }
 
   /* ---------- Lecture DOCX ---------- */
-  async function docxText(file) {
-    const zip = await JSZip.loadAsync(await file.arrayBuffer());
-    const doc = zip.file("word/document.xml");
-    if (!doc) throw new Error("Fichier Word illisible.");
-    let xml = await doc.async("string");
+  const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  function xmlToText(xml) {
     return xml
       .replace(/<w:tab\/>/g, "\t")
       .replace(/<w:br\/>/g, "\n")
@@ -243,6 +240,118 @@
       .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
+  }
+  function previewFromDocx(xml) {
+    let n = 0;
+    const withRefs = xml.replace(/<w:(?:footnote|endnote)Reference[^>]*\/>/g, () => "[" + (++n) + "]");
+    return xmlToText(withRefs);
+  }
+  function countNotes(xml) {
+    const m = xml.match(/<w:footnoteReference\b/g);
+    return m ? m.length : 0;
+  }
+  async function loadDocxFile(file) {
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const part = zip.file("word/document.xml");
+    if (!part) throw new Error("Fichier Word illisible.");
+    const xml = await part.async("string");
+    state.docxZip = zip;
+    state.docxXml = xml;
+    state.docxXmlNew = null;
+    state.docxNotes = countNotes(xml);
+    const preview = previewFromDocx(xml);
+    setSource(file.name, preview);
+    const info = $("#srcInfo");
+    if (info) info.textContent = file.name + " — " + preview.length + " caractères, " + state.docxNotes + " appel(s) de note conservé(s).";
+    return preview;
+  }
+  function humanizeDocxXml(xml, level) {
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("Document Word illisible.");
+    const paras = Array.from(doc.getElementsByTagNameNS(W_NS, "p"));
+    let replaced = 0;
+    let changed = 0;
+    let notes = 0;
+    const unsafe = ["drawing", "pict", "object", "fldChar", "instrText", "sdt", "tab", "br", "hyperlink"];
+    paras.forEach((p) => {
+      const refs = p.getElementsByTagNameNS(W_NS, "footnoteReference").length + p.getElementsByTagNameNS(W_NS, "endnoteReference").length;
+      notes += refs;
+      if (unsafe.some((tag) => p.getElementsByTagNameNS(W_NS, tag).length)) return;
+      const style = p.getElementsByTagNameNS(W_NS, "pStyle")[0];
+      const styleVal = style ? (style.getAttributeNS(W_NS, "val") || "") : "";
+      if (/heading|titre|title|заголов/i.test(styleVal)) return;
+      const runs = Array.from(p.getElementsByTagNameNS(W_NS, "r"));
+      let seg = [];
+      let textAll = "";
+      const flush = () => {
+        if (!seg.length) return;
+        const text = seg.map((r) => Array.from(r.getElementsByTagNameNS(W_NS, "t")).map((t) => t.textContent).join("")).join("");
+        if (!text.trim()) { seg = []; return; }
+        const hres = humanize(text, level);
+        const firstTs = Array.from(seg[0].getElementsByTagNameNS(W_NS, "t"));
+        if (firstTs.length) {
+          firstTs[0].textContent = hres.text;
+          firstTs[0].setAttribute("xml:space", "preserve");
+          firstTs.slice(1).forEach((t) => { t.textContent = ""; });
+        }
+        seg.slice(1).forEach((r) => Array.from(r.getElementsByTagNameNS(W_NS, "t")).forEach((t) => { t.textContent = ""; }));
+        replaced += hres.report.replaced;
+        changed++;
+        seg = [];
+      };
+      runs.forEach((r) => {
+        const rRefs = r.getElementsByTagNameNS(W_NS, "footnoteReference").length + r.getElementsByTagNameNS(W_NS, "endnoteReference").length;
+        if (rRefs) { flush(); return; }
+        seg.push(r);
+      });
+      flush();
+      const txt = Array.from(p.getElementsByTagNameNS(W_NS, "t")).map((t) => t.textContent).join("");
+      textAll += txt;
+    });
+    const outXml = new XMLSerializer().serializeToString(doc);
+    return { xml: outXml, replaced: replaced, changed: changed, notes: notes };
+  }
+
+  async function footTest() {
+    const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Il est important de noter que la responsabilité civile repose sur la faute prouvée, ce qui suppose un examen attentif des circonstances.</w:t></w:r><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="1"/></w:r><w:r><w:t> Cette règle demeure la base du raisonnement juridique classique.</w:t></w:r></w:p></w:body></w:document>';
+    const footXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:r><w:t>Source : Code civil, article 1240.</w:t></w:r></w:p></w:footnote></w:footnotes>';
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file("word/_rels/document.xml.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/></Relationships>');
+    zip.file("word/document.xml", docXml);
+    zip.file("word/footnotes.xml", footXml);
+    const buf = await zip.generateAsync({ type: "blob" });
+    await loadDocxFile(new File([buf], "test-notes.docx"));
+    const before = (await (await JSZip.loadAsync(buf)).file("word/document.xml").async("string")).match(/footnoteReference/g).length;
+    const res = humanizeDocxXml(state.docxXml, "balanced");
+    const after = (res.xml.match(/footnoteReference/g) || []).length;
+    const reopened = await JSZip.loadAsync(buf);
+    const footKept = !!reopened.file("word/footnotes.xml");
+    const panel = document.createElement("div");
+    panel.id = "foottest";
+    panel.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:9999;background:#fff;color:#111;padding:10px;font:13px monospace;border:2px solid #111";
+    panel.textContent = "footnotes before=" + before + " after=" + after + " part=" + footKept + " notes=" + res.notes + " changed=" + res.changed;
+    document.body.appendChild(panel);
+  }
+  if (location.search.indexOf("foottest=1") >= 0) setTimeout(footTest, 600);
+
+  function idbGet(key) {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("nimba", 1);
+        req.onupgradeneeded = () => { try { req.result.createObjectStore("files"); } catch (e) {} };
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          try {
+            const tx = req.result.transaction("files", "readonly");
+            const q = tx.objectStore("files").get(key);
+            q.onsuccess = () => resolve(q.result || null);
+            q.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        };
+      } catch (e) { resolve(null); }
+    });
   }
 
   /* ---------- Interface ---------- */
@@ -272,9 +381,25 @@
   }
 
   async function run() {
+    const level = $("#level").value;
+    if (state.docxXml) {
+      const originalText = previewFromDocx(state.docxXml);
+      const res = humanizeDocxXml(state.docxXml, level);
+      state.docxXmlNew = res.xml;
+      state.output = previewFromDocx(res.xml);
+      state.original = originalText;
+      const before = analyze(originalText);
+      const after = analyze(state.output);
+      setPanes(originalText, state.output);
+      renderScore(after, "Indice avant : " + before.index + "/100");
+      $("#result").hidden = false;
+      $("#outName").textContent = ($("#title").value.trim() || "document") + "-humanise.docx";
+      $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Document humanisé — " + res.replaced + " formule(s) remplacée(s), " + res.notes + " note(s) conservée(s).");
+      return;
+    }
     const text = $("#input").value.trim();
     if (!text) { toast("Collez d’abord un texte ou déposez un document."); return; }
-    const level = $("#level").value;
     const before = analyze(text);
     const h = humanize(text, level);
     const after = analyze(h.text);
@@ -300,6 +425,7 @@
     $("#clear").addEventListener("click", () => {
       $("#input").value = "";
       state.output = "";
+      state.docxZip = null; state.docxXml = null; state.docxXmlNew = null; state.docxNotes = 0;
       $("#result").hidden = true;
       $("#srcInfo").textContent = "Aucun fichier chargé.";
       renderScore({ hits: 0, avg: 0, dev: 0, repeated: 0, index: 0 }, "");
@@ -318,7 +444,14 @@
     });
     $("#dl").addEventListener("click", async () => {
       try {
-        const blob = await toDocx(state.output || $("#outText").textContent);
+        let blob;
+        if (state.docxZip && state.docxXmlNew) {
+          state.docxZip.file("word/document.xml", state.docxXmlNew);
+          const buf = await state.docxZip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
+          blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+        } else {
+          blob = await toDocx(state.output || $("#outText").textContent);
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -328,6 +461,20 @@
         toast("Document Word généré.");
       } catch (e) { toast("Export impossible : " + e.message); }
     });
+
+
+    // Document Word transmis depuis l’application principale (notes conservées)
+    if (location.search.indexOf("from=docx") >= 0) {
+      (async () => {
+        try {
+          const rec = await idbGet("nimba-docx");
+          if (rec && rec.blob) {
+            await loadDocxFile(new File([rec.blob], rec.name || "document.docx"));
+            toast("Document Word chargé — notes de bas de page conservées.");
+          }
+        } catch (e) { toast("Reprise du document impossible : " + e.message); }
+      })();
+    }
 
     const drop = $("#drop"), file = $("#file");
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("drag"); });
@@ -342,7 +489,7 @@
     async function loadFile(f) {
       const ext = (f.name.split(".").pop() || "").toLowerCase();
       try {
-        if (ext === "docx" || ext === "docm") setSource(f.name, await docxText(f));
+        if (ext === "docx" || ext === "docm") { await loadDocxFile(f); }
         else if (["txt", "md", "markdown", "csv"].includes(ext)) setSource(f.name, await f.text());
         else throw new Error("Format non pris en charge : déposez un .docx, .txt ou .md.");
         toast("Document chargé.");
