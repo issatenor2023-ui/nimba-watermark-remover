@@ -850,7 +850,9 @@
       const payload = JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText });
       localStorage.setItem("nimba-humanize", payload);
       try { sessionStorage.setItem("nimba-humanize", payload); } catch (e2) {}
-      window.open("humanizer.html?v=13", "_blank", "noopener");
+      let target = "humanizer.html?v=13";
+      if (item.report.fullText && item.report.fullText.length < 20000) target += "#t=" + b64EncodeUnicode(item.report.fullText);
+      window.open(target, "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
   $("#cleanBtn").addEventListener("click", runClean);
@@ -868,6 +870,14 @@
 
 
   /* ---------- Exemple de démonstration ---------- */
+
+  function b64EncodeUnicode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(bin);
+  }
 
   async function buildSamplePdf() {
     if (typeof PDFLib === "undefined") throw new Error("Module PDF indisponible.");
