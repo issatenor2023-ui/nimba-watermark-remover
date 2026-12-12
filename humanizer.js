@@ -85,6 +85,9 @@
   function mean(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; }
   function sd(a) { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) * (x - m)))); }
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function fixCaps(t) {
+    return t.replace(/(^|[.!?…]\s+)([a-zà-öø-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+  }
   function tidy(s) {
     return s
       .replace(/[ \t]{2,}/g, " ")
@@ -173,7 +176,7 @@
       }
       return cap(tidy(p.trim()));
     });
-    return { text: rebuilt.join("\n\n").replace(/\n{3,}/g, "\n\n").trim(), report };
+    return { text: fixCaps(rebuilt.join("\n\n").replace(/\n{3,}/g, "\n\n").trim()), report };
   }
 
   /* ---------- Diagnostic de style ---------- */
