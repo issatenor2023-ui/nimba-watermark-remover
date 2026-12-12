@@ -351,10 +351,13 @@
 
     // Reprise d’un document envoyé depuis l’application principale
     try {
-      const handoff = localStorage.getItem("nimba-humanize");
+      let handoff = null;
+      try { handoff = localStorage.getItem("nimba-humanize"); } catch (e1) {}
+      if (!handoff) { try { handoff = sessionStorage.getItem("nimba-humanize"); } catch (e2) {} }
       if (handoff) {
         const d = JSON.parse(handoff);
-        localStorage.removeItem("nimba-humanize");
+        try { localStorage.removeItem("nimba-humanize"); } catch (e3) {}
+        try { sessionStorage.removeItem("nimba-humanize"); } catch (e4) {}
         if (d && d.text) { setSource(d.name || "document", d.text); toast("Document reçu du Watermark Remover."); }
       }
     } catch (e) { /* stockage indisponible */ }
