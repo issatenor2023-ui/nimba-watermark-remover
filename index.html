@@ -232,14 +232,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
     <p class="sub">Réglages appliqués à tous les fichiers déposés.</p>
     <div class="opt" style="display:block;border-top:0;padding-top:0">
       <b style="font-size:13px">Fichier rendu</b>
-      <div style="display:flex;gap:16px;margin-top:7px;flex-wrap:wrap">
-        <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="radio" name="outFmt" id="outWord" checked> Word (.docx)</label>
-        <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="radio" name="outFmt" id="outOrig"> Format d’origine</label>
-      </div>
-      <div id="pdfModeBox" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
-        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="pdfMode" id="pdfImage" checked> PDF : pages fidèles</label>
-        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="pdfMode" id="pdfText"> PDF : texte éditable</label>
-      </div>
+      <select id="outFormat" style="width:100%;margin-top:7px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:13px/1.2 inherit;background:#fff;color:var(--ink)">
+        <option value="word-image" selected>Word (.docx) — PDF en pages fidèles</option>
+        <option value="word-text">Word (.docx) — texte éditable</option>
+        <option value="original">Format d'origine (PDF, image…)</option>
+      </select>
+      <span style="display:block;font-size:11.5px;color:var(--muted);margin-top:5px">Les fichiers Word restent des .docx ; les PDF, textes et images sont convertis en .docx.</span>
     </div>
     <div class="opt"><input type="checkbox" id="optZero" checked><label for="optZero"><b>Caractères de largeur nulle</b><span>ZWSP, ZWJ, BOM, word joiner</span></label></div>
     <div class="opt"><input type="checkbox" id="optBidi" checked><label for="optBidi"><b>Contrôles bidirectionnels</b><span>LRM, RLM, embeddings, isolates</span></label></div>
@@ -289,6 +287,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
