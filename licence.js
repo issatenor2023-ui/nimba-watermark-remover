@@ -2,6 +2,11 @@
 (function () {
   "use strict";
   const STORE = "nimba-licence";
+  const H_TRIAL = "a5ff8b9483f8356aa71d158b3c2dfd3a79b98a13709c19fe8a8db8078f7c1717";
+  async function sha256(s) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+    return Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
   const FREE = 2;
 
   function uuid() {
@@ -53,7 +58,7 @@
     return k;
   }
   function sessionKind() { try { return sessionStorage.getItem("nimba-open") || ""; } catch (e) { return ""; } }
-  function open(user, pass, key) {
+  async function open(user, pass, key) {
     const db = read();
     if (key) {
       const code = String(key).trim().toUpperCase();
@@ -65,7 +70,9 @@
       try { sessionStorage.setItem("nimba-open", "key"); } catch (e) {}
       return { ok: true, kind: "key" };
     }
-    if (String(user || "").trim().toLowerCase() === "essaie" && String(pass || "") === "Libre2026") {
+    const u = String(user || "").trim().toLowerCase();
+    const p = await sha256(String(pass || ""));
+    if (u === "essaie" && p === H_TRIAL) {
       if (db.trial < FREE) {
         try { sessionStorage.setItem("nimba-open", "trial"); } catch (e) {}
         return { ok: true, kind: "trial", left: FREE - db.trial };
@@ -75,5 +82,5 @@
     return { ok: false, reason: "login" };
   }
   function isOpen() { return !!sessionKind(); }
-  window.NimbaLicence = { status: status, consume: consume, createKey: createKey, read: read, write: write, FREE: FREE, open: open, isOpen: isOpen, sessionKind: sessionKind };
+  window.NimbaLicence = { status: status, consume: consume, createKey: createKey, read: read, write: write, FREE: FREE, open: open, isOpen: isOpen, sessionKind: sessionKind, sha256: sha256 };
 })();
