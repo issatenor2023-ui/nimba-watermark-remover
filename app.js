@@ -561,7 +561,8 @@
       }
     }
 
-    const outName = baseOf(file.name) + "-nimba." + outExt;
+    const stem = baseOf(file.name).replace(/-nimba$/i, "");
+    const outName = stem + "-nimba." + outExt;
     const chars = res.chars || {};
     const totalChars = Object.values(chars).reduce((a, b) => a + b, 0);
     item.outKind = outKind;
