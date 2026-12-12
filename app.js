@@ -363,6 +363,71 @@
   function xmlEsc(s) {
     return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
+  async function vkrFormatDocx(blob) {
+    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const part = zip.file("word/document.xml");
+    if (!part) return blob;
+    const xml = await part.async("string");
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) return blob;
+    const body = doc.getElementsByTagNameNS(W, "body")[0];
+    if (!body) return blob;
+    const el = (n) => doc.createElementNS(W, n);
+    let sect = body.getElementsByTagNameNS(W, "sectPr")[0];
+    if (!sect) { sect = el("w:sectPr"); body.appendChild(sect); }
+    while (sect.firstChild) sect.removeChild(sect.firstChild);
+    const hdr = el("w:headerReference");
+    hdr.setAttributeNS(W, "w:type", "default");
+    hdr.setAttributeNS(R, "r:id", "rIdHeader1");
+    sect.appendChild(hdr);
+    sect.appendChild(el("w:titlePg"));
+    const pgSz = el("w:pgSz"); pgSz.setAttributeNS(W, "w:w", "11906"); pgSz.setAttributeNS(W, "w:h", "16838"); sect.appendChild(pgSz);
+    const mar = el("w:pgMar");
+    [["top","1134"],["right","567"],["bottom","1134"],["left","1701"],["header","708"],["footer","708"],["gutter","0"]].forEach(([k,v]) => mar.setAttributeNS(W, "w:" + k, v));
+    sect.appendChild(mar);
+    const paras = Array.from(body.getElementsByTagNameNS(W, "p"));
+    paras.forEach((p) => {
+      if (p.getElementsByTagNameNS(W, "drawing").length) return;
+      let pPr = p.getElementsByTagNameNS(W, "pPr")[0];
+      if (!pPr) { pPr = el("w:pPr"); p.insertBefore(pPr, p.firstChild); }
+      const style = p.getElementsByTagNameNS(W, "pStyle")[0];
+      const isHead = style && /heading|titre|title|заголов/i.test(style.getAttributeNS(W, "val") || "");
+      Array.from(pPr.getElementsByTagNameNS(W, "spacing")).forEach((n) => pPr.removeChild(n));
+      Array.from(pPr.getElementsByTagNameNS(W, "ind")).forEach((n) => pPr.removeChild(n));
+      Array.from(pPr.getElementsByTagNameNS(W, "jc")).forEach((n) => pPr.removeChild(n));
+      const sp = el("w:spacing"); sp.setAttributeNS(W, "w:line", "360"); sp.setAttributeNS(W, "w:lineRule", "auto");
+      pPr.appendChild(sp);
+      if (!isHead) { const ind = el("w:ind"); ind.setAttributeNS(W, "w:firstLine", "709"); pPr.appendChild(ind); }
+      const jc = el("w:jc"); jc.setAttributeNS(W, "w:val", isHead ? "center" : "both"); pPr.appendChild(jc);
+      Array.from(p.getElementsByTagNameNS(W, "r")).forEach((r) => {
+        let rPr = r.getElementsByTagNameNS(W, "rPr")[0];
+        if (!rPr) { rPr = el("w:rPr"); r.insertBefore(rPr, r.firstChild); }
+        Array.from(rPr.getElementsByTagNameNS(W, "rFonts")).forEach((n) => rPr.removeChild(n));
+        const f = el("w:rFonts");
+        ["ascii","hAnsi","cs"].forEach((k) => f.setAttributeNS(W, "w:" + k, "Times New Roman"));
+        rPr.insertBefore(f, rPr.firstChild);
+        Array.from(rPr.getElementsByTagNameNS(W, "sz")).forEach((n) => rPr.removeChild(n));
+        Array.from(rPr.getElementsByTagNameNS(W, "szCs")).forEach((n) => rPr.removeChild(n));
+        const sz = el("w:sz"); sz.setAttributeNS(W, "w:val", "28"); rPr.appendChild(sz);
+        const szCs = el("w:szCs"); szCs.setAttributeNS(W, "w:val", "28"); rPr.appendChild(szCs);
+      });
+    });
+    const outXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>/, "");
+    zip.file("word/document.xml", outXml);
+    const hdrXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="' + W + '"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:hdr>';
+    zip.file("word/header1.xml", hdrXml);
+    let ct = await zip.file("[Content_Types].xml").async("string");
+    if (!ct.includes("header1.xml")) ct = ct.replace("</Types>", '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>');
+    zip.file("[Content_Types].xml", ct);
+    let relsFile = zip.file("word/_rels/document.xml.rels");
+    let rels = relsFile ? await relsFile.async("string") : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+    if (!rels.includes("rIdHeader1")) rels = rels.replace("</Relationships>", '<Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>');
+    zip.file("word/_rels/document.xml.rels", rels);
+    const buf = await zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
+    return new Blob([buf], { type: DOCX_MIME });
+  }
   function buildVkrReport(text) {
     const words = (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
     const pages = Math.max(1, Math.round(words / 230));
@@ -595,6 +660,10 @@
       }
     }
 
+    if (o.vkr && outKind === "docx" && /^docx$/i.test(srcExt)) {
+      try { blobOut = await vkrFormatDocx(blobOut); notes.push("Mise en page VKR appliquée : Times New Roman 14, interligne 1,5, marges 30/10/20/20, numéros en haut"); }
+      catch (e) { notes.push("Mise en page VKR partielle (" + ((e && e.message) || e) + ")"); }
+    }
     const stem = baseOf(file.name).replace(/-nimba$/i, "");
     const outName = stem + "-nimba." + outExt;
     const chars = res.chars || {};
