@@ -15,6 +15,7 @@
     optionIds.forEach((k) => (o[k.toLowerCase()] = $("#opt" + k).checked));
     const fmt = $("#outFormat") ? $("#outFormat").value : "word-image";
     o.out = fmt === "original" ? "original" : "word";
+    o.vkr = fmt === "word-vkr";
     o.pdfMode = fmt === "word-text" ? "text" : "image";
     return o;
   }
@@ -365,6 +366,7 @@
   async function makeDocx(blocks, opts) {
     if (typeof JSZip === "undefined") throw new Error("Module ZIP indisponible.");
     const o = opts || {};
+    const vkr = !!o.vkr;
     const zip = new JSZip();
     const images = [];
     let body = "";
@@ -375,17 +377,38 @@
         const rid = "rId" + (100 + images.length);
         body += '<w:p><w:pPr>' + (b.br ? "<w:pageBreakBefore/>" : "") + '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + Math.round(b.cx) + '" cy="' + Math.round(b.cy) + '"/><wp:docPr id="' + (idx + 1) + '" name="Page ' + (idx + 1) + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + (idx + 1) + '" name="page' + (idx + 1) + '.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + Math.round(b.cx) + '" cy="' + Math.round(b.cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
       } else {
-        const sz = Math.max(16, Math.min(48, b.size || 22));
-        const run = '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' + (b.bold ? "<w:b/>" : "") + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr><w:t xml:space="preserve">' + xmlEsc(b.text) + "</w:t></w:r>";
-        body += '<w:p><w:pPr>' + brk + '<w:spacing w:before="' + (b.bold ? 160 : 0) + '" w:after="140" w:line="288" w:lineRule="auto"/><w:jc w:val="' + (b.align || "both") + '"/></w:pPr>' + run + "</w:p>";
+        const isHead = vkr && (b.bold || /^(ГЛАВА|ВВЕДЕНИЕ|ОГЛАВЛЕНИЕ|ЗАКЛЮЧЕНИЕ|СПИСОК|ПРИЛОЖЕНИ)/i.test(String(b.text || "").trim()));
+        const textOut = vkr && isHead ? String(b.text || "").toUpperCase() : b.text;
+        const sz = vkr ? 28 : Math.max(16, Math.min(48, b.size || 22));
+        const font = vkr ? "Times New Roman" : "Calibri";
+        const run = '<w:r><w:rPr><w:rFonts w:ascii="' + font + '" w:hAnsi="' + font + '" w:cs="' + font + '"/>' + (b.bold || isHead ? "<w:b/>" : "") + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr><w:t xml:space="preserve">' + xmlEsc(textOut) + "</w:t></w:r>";
+        const pPr = vkr
+          ? (isHead
+              ? '<w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="240" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
+              : '<w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="709"/><w:jc w:val="both"/></w:pPr>')
+          : '<w:pPr>' + brk + '<w:spacing w:before="' + (b.bold ? 160 : 0) + '" w:after="140" w:line="288" w:lineRule="auto"/><w:jc w:val="' + (b.align || "both") + '"/></w:pPr>';
+        body += '<w:p>' + pPr + run + "</w:p>";
       }
     });
     const m = o.margin || 1417;
+    const sect = vkr
+      ? '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader1"/><w:titlePg/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="567" w:bottom="1134" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>'
+      : '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + m + '" w:right="' + m + '" w:bottom="' + m + '" w:left="' + m + '" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
     const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + m + '" w:right="' + m + '" w:bottom="' + m + '" w:left="' + m + '" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
-    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    const ctHead = vkr ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : "";
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' + ctHead + '</Types>');
     zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
     zip.file("word/document.xml", doc);
-    if (images.length) {
+    if (vkr) {
+      const hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:hdr>';
+      zip.file("word/header1.xml", hdr);
+      let hrels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>';
+      images.forEach((b, i) => {
+        hrels += '<Relationship Id="rId' + (100 + i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/page' + (i + 1) + '.jpeg"/>';
+        zip.file("word/media/page" + (i + 1) + ".jpeg", b.data, { base64: true });
+      });
+      zip.file("word/_rels/document.xml.rels", hrels + "</Relationships>");
+    } else if (images.length) {
       let rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
       images.forEach((b, i) => {
         const rid = "rId" + (100 + i + 1);
@@ -479,10 +502,10 @@
       flush();
       if (i < pdf.numPages && blocks.length) blocks[blocks.length - 1].br = false;
     }
-    const out = await makeDocx(blocks, { margin: 1417 });
+    const out = await makeDocx(blocks, { margin: 1417, vkr: !!(o && o.vkr) });
     return { blob: out.blob, pages: pdf.numPages, paragraphs: blocks.length };
   }
-  async function textToDocx(text) {
+  async function textToDocx(text, o) {
     const blocks = [];
     const parts = String(text || "").split(/\r?\n/);
     for (const p of parts) {
@@ -494,7 +517,7 @@
     const out = await makeDocx(blocks, { margin: 1417 });
     return { blob: out.blob };
   }
-  async function imageToDocx(blob) {
+  async function imageToDocx(blob, o) {
     const dataUrl = await new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(fr.result);
@@ -505,7 +528,7 @@
     const maxCx = 17 * EMU_CM, maxCy = 24 * EMU_CM;
     const ratio = Math.min(maxCx / bmp.width, maxCy / bmp.height);
     const b64 = String(dataUrl).split(",")[1];
-    const out = await makeDocx([{ t: "img", data: b64, cx: bmp.width * ratio, cy: bmp.height * ratio, br: false }], { margin: 1134 });
+    const out = await makeDocx([{ t: "img", data: b64, cx: bmp.width * ratio, cy: bmp.height * ratio, br: false }], { margin: 1134, vkr: !!(o && o.vkr) });
     return { blob: out.blob };
   }
 
@@ -538,13 +561,13 @@
             ? "Converti en Word éditable (.docx) : " + conv.pages + " page(s), texte repris du PDF"
             : "Converti en Word (.docx) : " + conv.pages + " page(s) rendues en image pleine page");
         } else if (kind === "text") {
-          const conv = await textToDocx(res.sample || "");
+          const conv = await textToDocx(res.sample || "", o);
           blobOut = conv.blob;
           outExt = "docx";
           outKind = "docx";
           notes.push("Converti en Word (.docx)");
         } else if (kind === "image") {
-          const conv = await imageToDocx(res.blob);
+          const conv = await imageToDocx(res.blob, o);
           blobOut = conv.blob;
           outExt = "docx";
           outKind = "docx";
@@ -570,6 +593,7 @@
     const chars = res.chars || {};
     const totalChars = Object.values(chars).reduce((a, b) => a + b, 0);
     item.outKind = outKind;
+    if (o.vkr && outKind === "docx") item.vkr = buildVkrReport(res.fullText || res.sample || "");
     item.report = {
       kind,
       outKind,
@@ -641,6 +665,12 @@
       '<div class="preview"><div class="pane on" data-pane="out">' + outPane + "</div>" +
       '<div class="pane" data-pane="orig">' + originalPane(item) + "</div></div>";
   }
+  function vkrMarkup(item) {
+    if (!item.vkr) return "";
+    return '<details class="report" style="margin-top:10px"><summary>Rapport de mise en forme — ordre n° 188</summary>' +
+      '<pre class="txt-render" style="white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto">' + esc(item.vkr) + '</pre>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-copyvkr="' + item.id + '">Copier le rapport</button></details>';
+  }
   function renderItem(item) {
     const r = item.report;
     const statusMap = {
@@ -665,7 +695,7 @@
       if (r.outKind === "docx" && !(r.kind === "zip" && /^docx$/i.test(extOf(item.file.name)))) metrics.push(metric("<b>Word</b> .docx", "gold"));
       if (item.file.size && r.bytesAfter < item.file.size) metrics.push(metric("−<b>" + fmtSize(item.file.size - r.bytesAfter) + "</b>"));
       metrics.push(metric("<b>" + r.ms + " ms</b>"));
-      body = '<div class="summary">' + metrics.join("") + "</div>" + reportDetails(item) + previewMarkup(item) +
+      body = '<div class="summary">' + metrics.join("") + "</div>" + reportDetails(item) + previewMarkup(item) + vkrMarkup(item) +
         '<div class="file-foot"><a class="btn btn-primary btn-sm" href="' + item.outUrl + '" download="' + esc(item.outName) + '">' + (r.outKind === "docx" ? "Télécharger en Word (.docx)" : "Télécharger le fichier nettoyé") + '</a>' +
         (r.outKind === "docx" && r.fullText ? '<button class="btn btn-ghost btn-sm" data-humanize="' + item.id + '" type="button">Humaniser dans une autre fenêtre</button>' : "") +
         '<span class="metric">' + esc(item.outName) + "</span></div>";
@@ -892,6 +922,13 @@
     } else {
       toast(res.kind === "trial" ? "Essai gratuit utilisé." : "Clé utilisée.");
     }
+  });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-copyvkr]");
+    if (!b) return;
+    const it = state.items.find((x) => String(x.id) === b.dataset.copyvkr);
+    if (!it || !it.vkr) return;
+    navigator.clipboard.writeText(it.vkr).then(() => { b.textContent = "Rapport copié"; setTimeout(() => (b.textContent = "Copier le rapport"), 1500); });
   });
   $("#cleanBtn").addEventListener("click", runClean);
   $("#zipBtn").addEventListener("click", downloadZip);
