@@ -8,6 +8,7 @@
   var W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
   var PRESETS = {
+    pollinations: { label: "Gratuit, sans clé (recommandé)", base: "https://text.pollinations.ai/openai", model: "openai" },
     openrouter: { label: "OpenRouter (recommandé, modèles gratuits)", base: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-chat-v3.1:free" },
     openai: { label: "OpenAI", base: "https://api.openai.com/v1", model: "gpt-4o-mini" },
     deepseek: { label: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-chat" },
@@ -63,7 +64,7 @@
 
   /* ---------- configuration ---------- */
   function loadCfg() {
-    var d = { provider: "openrouter", base: PRESETS.openrouter.base, model: PRESETS.openrouter.model, key: "" };
+    var d = { provider: "pollinations", base: PRESETS.pollinations.base, model: PRESETS.pollinations.model, key: "" };
     try {
       var raw = localStorage.getItem(LS);
       if (raw) { var o = JSON.parse(raw); if (o) { d.provider = o.provider || d.provider; d.base = o.base || d.base; d.model = o.model || d.model; d.key = o.key || ""; } }
@@ -90,7 +91,7 @@
     opts = opts || {};
     var base = String(c.base || "").replace(/\/+$/, "");
     if (!base) throw new Error("Adresse du fournisseur manquante.");
-    var url = base + "/chat/completions";
+    var url = /\/openai$/.test(base) && base.indexOf("pollinations") >= 0 ? base : base + "/chat/completions";
     var headers = { "Content-Type": "application/json" };
     if (c.key) headers.Authorization = "Bearer " + c.key;
     if (base.indexOf("openrouter") >= 0) { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Nimba Humaniseur"; }
@@ -101,6 +102,15 @@
       max_tokens: opts.maxTokens || 4096,
       stream: false
     };
+    var models = [c.model];
+    if (base.indexOf("pollinations") >= 0 && c.model !== "mistral") models.push("mistral");
+    var lastErr = null;
+    for (var mi = 0; mi < models.length; mi++) {
+      body.model = models[mi];
+      try { return await once(); } catch (e) { lastErr = e; if (!/Erreur (402|429|5\d\d)/.test(e.message)) throw e; }
+    }
+    throw lastErr;
+    async function once() {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, 180000);
     var r;
@@ -122,6 +132,7 @@
     var out = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : "";
     if (!out) throw new Error("Le modèle a renvoyé une réponse vide.");
     return clean(out);
+    }
   }
 
   async function pipeline(c, text, depth) {
