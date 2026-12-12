@@ -138,11 +138,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
       <div class="pane" data-pane="orig"><pre id="origText"></pre></div>
     </div>
     <div class="foot" style="flex-wrap:wrap;gap:10px">
-      <div style="flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <label for="cle" style="font-size:13px;font-weight:600;margin:0">Clé d'essai</label>
-        <input id="cle" placeholder="NIMBA-XXXX-XXXX" style="max-width:220px;padding:9px 11px;border:1px solid #e3e5dd;border-radius:10px;font:inherit;text-transform:uppercase">
-        <a href="cles.html" style="font-size:13px;color:#0b3d2e">Générer une clé</a>
-        <span class="note" id="cleState"></span>
+      <div style="flex:1 1 100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="note" id="cleState">—</span>
+        <a href="cles.html" style="font-size:13px;color:#0b3d2e">Espace licence</a>
       </div>
       <button class="btn btn-gold" id="dl">Télécharger en Word (.docx)</button>
       <button class="btn btn-ghost" id="copy">Copier le texte</button>
@@ -155,6 +153,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 <footer><div class="wrap">Nimba Humaniseur — traitement local, export Word. Inspiré du principe des projets <a href="https://github.com/topics/text-humanizer" target="_blank" rel="noopener">text-humanizer</a>.</div></footer>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="licence.js?v=1"></script>
 <script src="humanizer.js?v=7"></script>
 </body>
 </html>
