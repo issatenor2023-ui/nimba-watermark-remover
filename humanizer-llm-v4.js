@@ -46,12 +46,35 @@
   function cfg() { return { provider: CFG.provider, base: CFG.base, model: CFG.model, key: CFG.key }; }
 
   /* ---------- appel du modèle ---------- */
+  function tidy(out, raw) {
+    out = String(out || "").trim();
+    out = out.replace(/^\**\s*Réponse\s*\**\s*[:—-]?\s*/i, "").trim();
+    if (/^[«"“]/.test(out) && /[»"”]$/.test(out)) out = out.slice(1, -1).trim();
+    return out || String(raw || "").trim();
+  }
   function clean(s) {
     s = String(s == null ? "" : s).trim();
     s = s.replace(/^```[a-zA-Z]*\s*/, "").replace(/```\s*$/, "").trim();
     s = s.replace(/^(voici|voilà)\b[^\n]{0,90}:\s*\n+/i, "");
-    if (/^[«"“]/.test(s) && /[»"”]$/.test(s)) s = s.slice(1, -1).trim();
-    return s;
+    var raw = s;
+    var lines = s.split("\n");
+    var start = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (/^\s*\**\s*Réponse\b/i.test(lines[i])) { start = i; break; }
+    }
+    if (start >= 0) {
+      lines = lines.slice(start + 1);
+      if (lines.length && /^\s*[—–-].*:\s*$/.test(lines[0])) lines = lines.slice(1);
+    } else {
+      lines = lines.filter(function (l) {
+        return !/^\s*\**\s*(Compris|Faisabilité|Vigilance|À vérifier)\b/i.test(l);
+      });
+    }
+    var stop = lines.length;
+    for (var j = 0; j < lines.length; j++) {
+      if (/^\s*\**\s*(Vigilance|À vérifier)\b/i.test(lines[j])) { stop = j; break; }
+    }
+    return tidy(lines.slice(0, stop).join("\n"), raw);
   }
 
   var lastCall = 0;
