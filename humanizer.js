@@ -130,6 +130,16 @@
       }
       sents = merged;
     }
+    if (level !== "light") {
+      sents = sents.map((s) => {
+        const m = OPENERS.exec(s);
+        if (m && !/^(mais|cependant)$/i.test(m[1])) {
+          report.openers++;
+          return cap(s.replace(OPENERS, ""));
+        }
+        return s;
+      });
+    }
     if (level === "strong") {
       let lastOpen = "";
       let streak = 0;
@@ -171,7 +181,7 @@
     /il est important de/gi, /il convient de/gi, /en outre/gi, /par ailleurs/gi, /de plus/gi,
     /en conclusion/gi, /crucial/gi, /holistique/gi, /à l'ère du/gi, /force est de constater/gi,
     /notamment/gi, /véritable/gi, /dans le cadre de/gi, /au niveau de/gi, /en ce qui concerne/gi,
-    /approche globale/gi, /il est essentiel/gi, /solution innovante/gi, /optimiser/gi,
+    /il est essentiel/gi, /solution innovante/gi, /optimiser/gi,
   ];
   function analyze(text) {
     const ps = paragraphs(text).filter((p) => p.trim());
