@@ -158,9 +158,45 @@
     return { text: sents.join(" "), report };
   }
 
+  /* ---------- Paraphrase lexicale (niveau profond) ---------- */
+  const SYNONYMS = [
+    [/\bdans le but de\b/gi, "pour"], [/\bafin de\b/gi, "pour"], [/\bafin que\b/gi, "pour que"],
+    [/\bau sein de\b/gi, "dans"], [/\ben raison de\b/gi, "à cause de"], [/\bpar conséquent\b/gi, "donc"],
+    [/\bde ce fait\b/gi, "donc"], [/\ben effet\b/gi, "de fait"], [/\bpar ailleurs\b/gi, "d'autre part"],
+    [/\ben outre\b/gi, "de plus"], [/\bnotamment\b/gi, "en particulier"], [/\bil semble que\b/gi, "on dirait que"],
+    [/\bil apparaît que\b/gi, "on voit que"], [/\bpermet de\b/gi, "sert à"], [/\bpermettaient de\b/gi, "servaient à"],
+    [/\butiliser\b/gi, "employer"], [/\butilise\b/gi, "emploie"], [/\butilisent\b/gi, "emploient"],
+    [/\bmontre\b/gi, "indique"], [/\bmontrent\b/gi, "indiquent"], [/\bsouligne\b/gi, "met en avant"],
+    [/\bsoulignent\b/gi, "mettent en avant"], [/\bdémontre\b/gi, "établit"], [/\bdémontrent\b/gi, "établissent"],
+    [/\bimportant\b/gi, "notable"], [/\bimportante\b/gi, "notable"], [/\bimportants\b/gi, "notables"],
+    [/\bimportantes\b/gi, "notables"], [/\bconsidérable\b/gi, "notable"], [/\bnombreux\b/gi, "de nombreux"]
+  ];
+  function deepPass(text) {
+    let out = text;
+    let count = 0;
+    SYNONYMS.forEach(([re, rep]) => {
+      out = out.replace(re, (m) => {
+        count++;
+        if (m[0] === m[0].toUpperCase()) return rep[0].toUpperCase() + rep.slice(1);
+        return rep;
+      });
+    });
+    // coupe des phrases très longues sans changer le sens
+    out = out.replace(/([^.!?\n]{90,}?)\s*;\s*/g, (m, a) => {
+      const t = a.trim();
+      if (!t) return m;
+      return t + ". ";
+    });
+    return { text: out, count: count };
+  }
+
   function humanize(text, level) {
     const base = applyRules(text, BASE);
-    const strong = level === "strong" ? applyRules(base.text, STRONG) : { text: base.text, count: 0 };
+    const useStrong = level === "strong" || level === "deep";
+    const strong = useStrong ? applyRules(base.text, STRONG) : { text: base.text, count: 0 };
+    const deep = level === "deep" ? deepPass(strong.text) : { text: strong.text, count: 0 };
+    strong.text = deep.text;
+    strong.count += deep.count;
     const paras = paragraphs(strong.text);
     const report = { replaced: base.count + strong.count, split: 0, merged: 0, openers: 0 };
     const rebuilt = paras.map((p) => {
