@@ -847,7 +847,7 @@
     const item = state.items.find((i) => String(i.id) === b.dataset.humanize);
     if (!item || !item.report) return;
     try {
-      sessionStorage.setItem("nimba-humanize", JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText }));
+      localStorage.setItem("nimba-humanize", JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText }));
       window.open("humanizer.html", "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
