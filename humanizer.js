@@ -416,8 +416,57 @@
     $("#outText").textContent = out;
   }
 
+  async function runLLM() {
+    const engine = window.NimbaLLM;
+    if (!engine) { toast("Moteur IA non chargé."); return; }
+    const cfg = engine.config();
+    const local = /localhost|127\.0\.0\.1/.test(cfg.base || "");
+    if (!cfg.model || (!cfg.key && !local)) { toast("Choisissez un fournisseur et saisissez votre clé API."); return; }
+    const depthEl = document.querySelector("#depth");
+    const depth = depthEl ? depthEl.value : "standard";
+    const bar = document.querySelector("#llmProgress");
+    const setP = (done, total) => { if (bar) bar.textContent = "Réécriture " + done + "/" + total + " blocs…"; };
+    const btn = document.querySelector("#run");
+    if (btn) btn.disabled = true;
+    try {
+      if (state.docxXml) {
+        const beforeText = previewFromDocx(state.docxXml);
+        const res = await engine.humanizeDocx(state.docxXml, depth, setP);
+        state.docxXmlNew = res.xml;
+        state.original = beforeText;
+        state.output = previewFromDocx(res.xml);
+        setPanes(beforeText, state.output);
+        renderScore(analyze(state.output), "Indice avant : " + analyze(beforeText).index + "/100");
+        $("#result").hidden = false;
+        $("#outName").textContent = ($("#title").value.trim() || "document") + "-humanise.docx";
+        $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+        toast("Réécriture IA : " + res.changed + " bloc(s) réécrit(s), " + res.notes + " appel(s) de note conservé(s)" + (res.reverted ? ", " + res.reverted + " bloc(s) laissé(s) intact(s)" : "") + ".");
+        return;
+      }
+      const text = $("#input").value.trim();
+      if (!text) { toast("Collez d’abord un texte."); return; }
+      const res = await engine.humanizeText(text, depth, setP);
+      state.original = text;
+      state.output = res.text;
+      setPanes(text, res.text);
+      renderScore(analyze(res.text), "Indice avant : " + analyze(text).index + "/100");
+      $("#result").hidden = false;
+      $("#outName").textContent = ($("#title").value.trim() || "document") + "-humanise.docx";
+      $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+      toast("Réécriture IA terminée" + (res.reverted ? " — " + res.reverted + " bloc(s) inchangé(s)" : "") + ".");
+    } catch (e) {
+      console.error(e);
+      toast(e && e.message ? e.message : "Échec de la réécriture IA.");
+    } finally {
+      if (btn) btn.disabled = false;
+      if (bar) bar.textContent = "";
+    }
+  }
+
   async function run() {
     const level = $("#level").value;
+    const engineSel = document.querySelector("#engine");
+    if (engineSel && engineSel.value === "llm") { await runLLM(); return; }
     if (state.docxXml) {
       const originalText = previewFromDocx(state.docxXml);
       const res = humanizeDocxXml(state.docxXml, level);
@@ -576,5 +625,5 @@
     $("#scoreVal").textContent = "—";
   });
 
-  window.NimbaHumanizer = { humanize: humanize, analyze: analyze };
+  window.NimbaHumanizer = { humanize: humanize, analyze: analyze, runLLM: runLLM };
 })();
