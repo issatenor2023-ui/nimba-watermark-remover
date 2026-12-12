@@ -60,6 +60,8 @@
 
   var STRICT = "Réécris ce texte en conservant strictement tous les nombres, pourcentages, dates, noms propres, sigles et appels de note. Ne supprime aucun chiffre. Même découpage en paragraphes. Réponds uniquement par le texte.";
 
+  var EXPAND = "Tu réécris un texte pour qu'il sonne humain, sans jamais le résumer. Chaque phrase de l'original doit avoir une phrase correspondante : une phrase pour une phrase, aucune fusion, aucun détail retiré, aucun chiffre perdu. Supprime les formules creuses et varie la longueur des phrases. Réponds uniquement par le texte réécrit.";
+
   var TO_EN = "Traduis fidèlement en anglais le texte suivant. Conserve tous les faits, chiffres, noms et références. Réponds uniquement par la traduction.";
 
   var BACK_FR = "Le texte suivant est la traduction anglaise d'un original français. Rédige-le à nouveau directement en français naturel, comme un auteur français qui connaît le sujet : pas de traduction littérale, pas de calque de l'anglais, pas de tournures administratives. Conserve tous les faits, chiffres, noms et références. Réponds uniquement par le texte français.";
@@ -89,11 +91,16 @@
     return s;
   }
 
+  var lastCall = 0;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function note(msg) { var el = document.querySelector("#llmProgress"); if (el) el.textContent = msg; }
+
   async function chat(c, messages, opts) {
     opts = opts || {};
     var base = String(c.base || "").replace(/\/+$/, "");
     if (!base) throw new Error("Adresse du fournisseur manquante.");
-    var url = /\/openai$/.test(base) && base.indexOf("pollinations") >= 0 ? base : base + "/chat/completions";
+    var free = base.indexOf("pollinations") >= 0;
+    var url = free ? base : base + "/chat/completions";
     var headers = { "Content-Type": "application/json" };
     if (c.key) headers.Authorization = "Bearer " + c.key;
     if (base.indexOf("openrouter") >= 0) { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Nimba Humaniseur"; }
@@ -105,35 +112,51 @@
       stream: false
     };
     var models = [c.model];
-    if (base.indexOf("pollinations") >= 0 && c.model !== "mistral") models.push("mistral");
+    if (free && c.model !== "mistral") models.push("mistral");
     var lastErr = null;
     for (var mi = 0; mi < models.length; mi++) {
       body.model = models[mi];
-      try { return await once(); } catch (e) { lastErr = e; if (!/Erreur (402|429|5\d\d)/.test(e.message)) throw e; }
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (free) {
+          var wait = 46500 - (Date.now() - lastCall);
+          if (wait > 0) { note("Service gratuit : pause de " + Math.ceil(wait / 1000) + " s avant le passage suivant…"); await sleep(wait); }
+          lastCall = Date.now();
+        }
+        try { return await once(); }
+        catch (e) {
+          lastErr = e;
+          if (e.wait) { note("Service gratuit saturé : nouvelle tentative dans " + e.wait + " s…"); await sleep((e.wait + 2) * 1000); continue; }
+          break;
+        }
+      }
+      if (!/Erreur (402|429|5\d\d)/.test(lastErr.message)) throw lastErr;
     }
     throw lastErr;
     async function once() {
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 180000);
-    var r;
-    try {
-      r = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctrl.signal });
-    } catch (e) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 180000);
+      var r;
+      try {
+        r = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctrl.signal });
+      } catch (e) {
+        clearTimeout(timer);
+        throw new Error("Connexion impossible à " + base + ". Vérifiez la clé, le réseau, ou les autorisations CORS du fournisseur (" + (e && e.message ? e.message : "erreur réseau") + ").");
+      }
       clearTimeout(timer);
-      throw new Error("Connexion impossible à " + base + ". Vérifiez la clé, le réseau, ou les autorisations CORS du fournisseur (" + (e && e.message ? e.message : "erreur réseau") + ").");
-    }
-    clearTimeout(timer);
-    var raw = await r.text();
-    var data = null;
-    try { data = JSON.parse(raw); } catch (e) {}
-    if (!r.ok) {
-      var msg = data && data.error ? (data.error.message || data.error) : raw.slice(0, 300);
-      throw new Error("Erreur " + r.status + " — " + msg);
-    }
-    if (!data) throw new Error("Réponse illisible du fournisseur.");
-    var out = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : "";
-    if (!out) throw new Error("Le modèle a renvoyé une réponse vide.");
-    return clean(out);
+      var raw = await r.text();
+      var data = null;
+      try { data = JSON.parse(raw); } catch (e) {}
+      if (!r.ok) {
+        var msg = data && data.error ? (data.error.message || data.error) : raw.slice(0, 300);
+        var err = new Error("Erreur " + r.status + " — " + msg);
+        var ra = parseInt(r.headers.get("retry-after") || "0", 10);
+        if (r.status === 402 && ra > 0) err.wait = ra;
+        throw err;
+      }
+      if (!data) throw new Error("Réponse illisible du fournisseur.");
+      var out = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : "";
+      if (!out) throw new Error("Le modèle a renvoyé une réponse vide.");
+      return clean(out);
     }
   }
 
@@ -190,6 +213,19 @@
     return { text: orig, lost: true };
   }
 
+  async function enforceLength(c, orig, out) {
+    var o = String(orig).length;
+    var n = String(out).length;
+    if (!o || n >= o * 0.85) return out;
+    try {
+      var fixed = await chat(c, [
+        { role: "system", content: EXPAND },
+        { role: "user", content: "Texte original (" + o + " caractères) :\n" + orig + "\n\nVersion trop courte à corriger (" + n + " caractères) :\n" + out + "\n\nRéécris l'original en gardant chaque phrase :" }
+      ], { temperature: 1.05 });
+      return fixed.length > n ? fixed : out;
+    } catch (e) { return out; }
+  }
+
   /* ---------- réécriture par blocs ---------- */
   async function rewriteBlocks(c, blocks, depth, onProgress) {
     var res = new Array(blocks.length);
@@ -199,7 +235,8 @@
     for (var k = 0; k < blocks.length; k++) {
       var b = blocks[k];
       if (b == null || !String(b).trim()) { res[k] = b || ""; continue; }
-      if (len + b.length > 2800 && cur.length) { groups.push(cur); cur = []; len = 0; }
+      var maxChunk = /pollinations/.test(c.base || "") ? 6000 : 2800;
+      if (len + b.length > maxChunk && cur.length) { groups.push(cur); cur = []; len = 0; }
       cur.push(k);
       len += b.length + 2;
     }
@@ -216,6 +253,7 @@
       if (parts.length !== ids.length) {
         for (var j = 0; j < ids.length; j++) {
           var one = await pipeline(c, blocks[ids[j]], depth);
+          one = await enforceLength(c, blocks[ids[j]], one);
           var gr = await guard(c, blocks[ids[j]], one, depth);
           res[ids[j]] = gr.text;
           if (gr.lost) reverted++;
@@ -225,7 +263,8 @@
         continue;
       }
       for (var j2 = 0; j2 < ids.length; j2++) {
-        var gr2 = await guard(c, blocks[ids[j2]], parts[j2], depth);
+        var part = await enforceLength(c, blocks[ids[j2]], parts[j2]);
+        var gr2 = await guard(c, blocks[ids[j2]], part, depth);
         res[ids[j2]] = gr2.text;
         if (gr2.lost) reverted++;
       }
