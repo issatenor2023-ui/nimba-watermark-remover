@@ -184,10 +184,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
     <div>
       <span class="eyebrow">Documents · PDF · Images · Texte</span>
       <h1>Retirez les marques laissées par l’IA, <em>sans quitter votre navigateur</em>.</h1>
-      <p class="lead">Nimba Watermark Remover applique sur vos fichiers les mêmes principes que le projet open source <i>watermarks-remover</i> : suppression des caractères Unicode invisibles, des propriétés de document, des miniatures et des métadonnées C2PA / EXIF / XMP. Vos fichiers ne sont jamais envoyés sur un serveur.</p>
+      <p class="lead">Nimba Watermark Remover applique sur vos fichiers les mêmes principes que le projet open source <i>watermarks-remover</i> : suppression des caractères Unicode invisibles, des propriétés de document, des miniatures et des métadonnées C2PA / EXIF / XMP. Le fichier rendu est un document Word (.docx), avec aperçu réel avant téléchargement, et rien n’est envoyé sur un serveur.</p>
       <div class="hero-stats">
         <span class="chip-stat">Aucun envoi réseau</span>
-        <span class="chip-stat">Aperçu réel avant téléchargement</span>
+        <span class="chip-stat">Sortie Word (.docx)</span><span class="chip-stat">Aperçu réel avant téléchargement</span>
         <span class="chip-stat">Word, PDF, images, texte</span>
       </div>
     </div>
@@ -230,6 +230,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
   <aside class="panel options" style="padding:18px">
     <h3>Options de nettoyage</h3>
     <p class="sub">Réglages appliqués à tous les fichiers déposés.</p>
+    <div class="opt" style="display:block;border-top:0;padding-top:0">
+      <b style="font-size:13px">Fichier rendu</b>
+      <div style="display:flex;gap:16px;margin-top:7px;flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="radio" name="outFmt" id="outWord" checked> Word (.docx)</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="radio" name="outFmt" id="outOrig"> Format d’origine</label>
+      </div>
+      <div id="pdfModeBox" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="pdfMode" id="pdfImage" checked> PDF : pages fidèles</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="pdfMode" id="pdfText"> PDF : texte éditable</label>
+      </div>
+    </div>
     <div class="opt"><input type="checkbox" id="optZero" checked><label for="optZero"><b>Caractères de largeur nulle</b><span>ZWSP, ZWJ, BOM, word joiner</span></label></div>
     <div class="opt"><input type="checkbox" id="optBidi" checked><label for="optBidi"><b>Contrôles bidirectionnels</b><span>LRM, RLM, embeddings, isolates</span></label></div>
     <div class="opt"><input type="checkbox" id="optTags" checked><label for="optTags"><b>Caractères « tag »</b><span>Plan E0000, canal d’instructions cachées</span></label></div>
@@ -276,6 +287,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
 <script src="app.js"></script>
 </body>
