@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimba Watermark Remover — Nettoyage des marques IA</title>
+<meta name="description" content="Nimba Watermark Remover retire les marques invisibles et les métadonnées d'IA de vos documents Word, PDF, images et textes, directement dans le navigateur.">
+<meta name="generator" content="Nimba">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b3d2e'/%3E%3Cpath d='M18 46V18l28 28V18' fill='none' stroke='%23f5c451' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#0f1c17; --ink-2:#3d4f47; --muted:#6b7d74;
+  --paper:#fbfaf6; --card:#ffffff; --line:#e3e5dd;
+  --green:#0b3d2e; --green-2:#12513c; --green-soft:#e8f2ec;
+  --gold:#d8a72c; --gold-soft:#fdf4d9;
+  --red:#b4322c; --red-soft:#fbeae8;
+  --ok:#1c7a4f; --ok-soft:#e6f4ec;
+  --radius:16px; --shadow:0 1px 2px rgba(15,28,23,.06),0 12px 32px rgba(15,28,23,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--green-2)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header.topbar{position:sticky;top:0;z-index:30;background:rgba(251,250,246,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:14px;height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#12513c,#0b3d2e);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.brand .mark svg{width:22px;height:22px}
+.brand b{font-size:16px;letter-spacing:-.2px;display:block;line-height:1.1}
+.brand span{font-size:11.5px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.topnav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.topnav a{font-size:13.5px;color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:9px}
+.topnav a:hover{background:var(--green-soft);color:var(--green)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--green-soft);color:var(--green-2)}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+
+.hero{padding:54px 0 30px}
+.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:44px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--green-2);font-weight:700}
+.hero h1{font-size:clamp(30px,4.4vw,50px);line-height:1.04;letter-spacing:-1.4px;margin:14px 0 16px;font-weight:800}
+.hero h1 em{font-style:normal;color:var(--green-2);background:linear-gradient(180deg,transparent 62%,rgba(216,167,44,.35) 62%)}
+.hero p.lead{font-size:16.5px;color:var(--ink-2);max-width:56ch;margin:0 0 22px}
+.hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chip-stat{font-size:12.5px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+.hero-card{background:linear-gradient(160deg,#0b3d2e,#082d21);border-radius:22px;padding:24px;color:#eaf3ee;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero-card:after{content:"";position:absolute;inset:auto -40px -70px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(216,167,44,.35),transparent 65%)}
+.hero-card h3{margin:0 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#a9c9b8;font-weight:700}
+.hero-card p{margin:0 0 16px;font-size:14px;color:#d6e6dc}
+.bar{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#c9e0d3;margin:10px 0 5px}
+.track{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#d8a72c,#f0cf7a)}
+.hero-card small{display:block;margin-top:16px;font-size:11.5px;color:#9fbdaa}
+
+.workspace{margin:8px 0 10px;display:grid;grid-template-columns:1.35fr .65fr;gap:22px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.dropzone{border:2px dashed #c9d4cc;border-radius:var(--radius);background:linear-gradient(180deg,#ffffff,#f7faf7);padding:34px 24px;text-align:center;transition:.18s;cursor:pointer;position:relative}
+.dropzone:hover{border-color:var(--green-2);background:#f3f9f5}
+.dropzone.drag{border-color:var(--gold);background:var(--gold-soft);transform:scale(1.002)}
+.dropzone .ico{width:54px;height:54px;margin:0 auto 12px;border-radius:15px;background:var(--green-soft);display:grid;place-items:center;color:var(--green-2)}
+.dropzone h2{margin:0 0 6px;font-size:18px;letter-spacing:-.3px}
+.dropzone p{margin:0;color:var(--muted);font-size:13.5px}
+.dropzone .formats{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tag{font-size:11px;font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:6px;background:#eef2ee;color:var(--ink-2)}
+.dropzone input{display:none}
+.options h3{margin:0 0 4px;font-size:15px}
+.options .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #f0f2ec}
+.opt:first-of-type{border-top:0}
+.opt input{margin:3px 0 0;accent-color:var(--green-2);width:15px;height:15px;flex:none}
+.opt label{font-size:13px;line-height:1.4;cursor:pointer}
+.opt label b{font-weight:600;display:block}
+.opt label span{color:var(--muted);font-size:12px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{appearance:none;border:0;border-radius:11px;padding:12px 18px;font:600 14px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.15s;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(11,61,46,.22)}
+.btn-primary:hover:not(:disabled){background:var(--green-2);transform:translateY(-1px)}
+.btn-gold{background:var(--gold);color:#2a2107;box-shadow:0 6px 18px rgba(216,167,44,.25)}
+.btn-gold:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:#b9c6bd;background:#f7faf7}
+.btn-sm{padding:8px 12px;font-size:12.5px;border-radius:9px}
+.link{font-size:12.5px;color:var(--muted);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+.results{margin:34px 0 10px}
+.results-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.results-head h2{margin:0;font-size:22px;letter-spacing:-.4px}
+.results-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);font-size:13.5px;background:#fff}
+.file{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.file-top{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid #f0f2ec;flex-wrap:wrap}
+.f-ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--green-soft);color:var(--green-2);font-size:11px;font-weight:800;letter-spacing:.02em;flex:none}
+.f-name{font-weight:600;font-size:14px;word-break:break-all}
+.f-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.f-status{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:999px;background:#eef2ee;color:var(--ink-2)}
+.status.ok{background:var(--ok-soft);color:var(--ok)}
+.status.warn{background:var(--gold-soft);color:#7a5a08}
+.status.err{background:var(--red-soft);color:var(--red)}
+.file-body{padding:14px 16px 16px}
+.summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.metric{font-size:12px;background:#f6f8f5;border:1px solid #edf0ea;color:var(--ink-2);padding:6px 10px;border-radius:8px}
+.metric b{color:var(--ink)}
+.metric.gold{background:var(--gold-soft);border-color:#f3e6bf;color:#6d5108}
+.metric.red{background:var(--red-soft);border-color:#f6dcd8;color:#8d2a24}
+.details{border:1px solid #edf0ea;border-radius:11px;padding:2px 12px;background:#fcfdfb;margin-bottom:12px}
+.details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:9px 0;list-style:none;display:flex;align-items:center;gap:8px}
+.details summary::-webkit-details-marker{display:none}
+.details summary:before{content:"▸";color:var(--muted);font-size:11px;transition:.15s}
+.details[open] summary:before{transform:rotate(90deg)}
+.details ul{margin:0 0 10px;padding-left:18px;font-size:12.5px;color:var(--ink-2)}
+.details li{margin:3px 0}
+.details .none{font-size:12.5px;color:var(--muted);padding-bottom:10px}
+.preview-tools{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:#eef2ee;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:7px;font:600 12px/1 inherit;color:var(--ink-2);cursor:pointer}
+.seg button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.preview{border:1px solid #edf0ea;border-radius:11px;background:#f4f6f3;overflow:hidden;min-height:120px;position:relative}
+.preview .pane{display:none}
+.preview .pane.on{display:block}
+.pdf-frame{width:100%;height:640px;border:0;background:#fff;display:block}
+.doc-render{padding:18px;max-height:640px;overflow:auto;background:#ecefe9}
+.doc-render .docx-wrapper{background:transparent!important;padding:0!important}
+.doc-render .docx{box-shadow:0 1px 4px rgba(0,0,0,.12)!important;margin:0 auto 14px!important}
+.txt-render{margin:0;padding:16px;max-height:420px;overflow:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;color:#22322a;background:#fff}
+.img-pair{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e5e9e4}
+.img-pair figure{margin:0;background:#fff;display:flex;flex-direction:column}
+.img-pair figcaption{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid #eef1ec}
+.img-pair img{width:100%;height:auto;display:block;max-height:440px;object-fit:contain;background:
+  conic-gradient(#f0f2ee 25%,#fff 0 50%,#f0f2ee 0 75%,#fff 0) 0 0/16px 16px}
+.file-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.note.warn{color:#7a5a08}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.info{padding:44px 0 20px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.info-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.info-card h3{margin:0 0 6px;font-size:14.5px}
+.info-card p{margin:0;font-size:13px;color:var(--ink-2)}
+.info-card .num{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--gold);display:block;margin-bottom:8px}
+.legal{background:#f3f6f1;border:1px solid #e3eadf;border-radius:14px;padding:16px 18px;margin-top:22px;font-size:12.5px;color:var(--ink-2)}
+.legal b{color:var(--ink)}
+footer{border-top:1px solid var(--line);margin-top:34px;padding:22px 0 34px;color:var(--muted);font-size:12.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media(max-width:940px){
+  .hero-grid{grid-template-columns:1fr;gap:24px}
+  .workspace{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr}
+  .topnav a:not(.keep){display:none}
+}
+@media(max-width:560px){
+  .hero{padding:34px 0 18px}
+  .img-pair{grid-template-columns:1fr}
+  .pdf-frame{height:460px}
+  .f-status{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 46V18l28 28V18" fill="none" stroke="#f5c451" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span><b>Nimba Watermark Remover</b><span>Nettoyage des marques IA</span></span>
+    </a>
+    <nav class="topnav">
+      <a href="#atelier" class="keep">Atelier</a>
+      <a href="#methode" class="keep">Méthode</a>
+      <span class="pill"><span class="dot"></span>Traitement local</span>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Documents · PDF · Images · Texte</span>
+      <h1>Retirez les marques laissées par l’IA, <em>sans quitter votre navigateur</em>.</h1>
+      <p class="lead">Nimba Watermark Remover applique sur vos fichiers les mêmes principes que le projet open source <i>watermarks-remover</i> : suppression des caractères Unicode invisibles, des propriétés de document, des miniatures et des métadonnées C2PA / EXIF / XMP. Vos fichiers ne sont jamais envoyés sur un serveur.</p>
+      <div class="hero-stats">
+        <span class="chip-stat">Aucun envoi réseau</span>
+        <span class="chip-stat">Aperçu réel avant téléchargement</span>
+        <span class="chip-stat">Word, PDF, images, texte</span>
+      </div>
+    </div>
+    <aside class="hero-card" aria-label="Ce que l’outil retire">
+      <h3>Couches traitées</h3>
+      <p>Un passage déterministe, vérifiable, qui ne réécrit pas votre prose.</p>
+      <div class="bar"><span>Unicode invisible</span><span>Couche A</span></div>
+      <div class="track"><i style="width:100%"></i></div>
+      <div class="bar"><span>Métadonnées &amp; docProps</span><span>Couche Fichiers</span></div>
+      <div class="track"><i style="width:94%"></i></div>
+      <div class="bar"><span>C2PA / EXIF / XMP</span><span>Couche Fichiers</span></div>
+      <div class="track"><i style="width:88%"></i></div>
+      <small>Le contenu visible et la mise en page sont conservés.</small>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap workspace" id="atelier">
+  <div class="panel" style="padding:14px">
+    <label class="dropzone" id="drop" for="fileInput">
+      <span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <h2>Déposez vos fichiers ici</h2>
+      <p>ou cliquez pour parcourir — plusieurs fichiers acceptés</p>
+      <div class="formats">
+        <span class="tag">DOCX</span><span class="tag">XLSX</span><span class="tag">PPTX</span><span class="tag">ODT</span><span class="tag">EPUB</span>
+        <span class="tag">PDF</span><span class="tag">PNG</span><span class="tag">JPG</span><span class="tag">WEBP</span>
+        <span class="tag">TXT</span><span class="tag">MD</span><span class="tag">HTML</span><span class="tag">CSV</span>
+      </div>
+      <input id="fileInput" type="file" multiple accept=".docx,.xlsx,.pptx,.odt,.epub,.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.txt,.md,.markdown,.csv,.json,.html,.htm,.svg,.xml">
+    </label>
+    <div class="actions">
+      <button class="btn btn-primary" id="cleanBtn" disabled><span id="cleanLabel">Nettoyer et prévisualiser</span></button>
+      <button class="btn btn-ghost" id="clearBtn" disabled>Tout retirer</button>
+      <button class="btn btn-ghost" id="zipBtn" disabled>Télécharger tout (.zip)</button>
+    </div>
+    <p class="note" id="engineNote">Moteur prêt : analyse locale, aucun fichier transmis.</p>
+  </div>
+
+  <aside class="panel options" style="padding:18px">
+    <h3>Options de nettoyage</h3>
+    <p class="sub">Réglages appliqués à tous les fichiers déposés.</p>
+    <div class="opt"><input type="checkbox" id="optZero" checked><label for="optZero"><b>Caractères de largeur nulle</b><span>ZWSP, ZWJ, BOM, word joiner</span></label></div>
+    <div class="opt"><input type="checkbox" id="optBidi" checked><label for="optBidi"><b>Contrôles bidirectionnels</b><span>LRM, RLM, embeddings, isolates</span></label></div>
+    <div class="opt"><input type="checkbox" id="optTags" checked><label for="optTags"><b>Caractères « tag »</b><span>Plan E0000, canal d’instructions cachées</span></label></div>
+    <div class="opt"><input type="checkbox" id="optSpaces" checked><label for="optSpaces"><b>Espaces exotiques</b><span>Insécables et espaces de largeur variable → espace normal</span></label></div>
+    <div class="opt"><input type="checkbox" id="optSoft" checked><label for="optSoft"><b>Traits d’union invisibles</b><span>U+00AD, utilisés comme canal de marquage</span></label></div>
+    <div class="opt"><input type="checkbox" id="optVariation"><label for="optVariation"><b>Sélecteurs de variation</b><span>Peut modifier le rendu des emoji — désactivé par défaut</span></label></div>
+    <div class="opt"><input type="checkbox" id="optProps" checked><label for="optProps"><b>Métadonnées &amp; marqueurs IA</b><span>Auteur, société, docProps, XMP, EXIF, balises generator</span></label></div>
+    <div class="opt"><input type="checkbox" id="optParts" checked><label for="optParts"><b>Pièces accessoires Office</b><span>Miniatures, customXml, propriétés personnalisées</span></label></div>
+    <div class="opt"><input type="checkbox" id="optHidden"><label for="optHidden"><b>Texte masqué Word</b><span>Supprime les runs en police « masquée » (w:vanish)</span></label></div>
+  </aside>
+</section>
+
+<section class="wrap results" id="results" hidden>
+  <div class="results-head">
+    <div>
+      <h2>Résultats</h2>
+      <p id="resultsSub"></p>
+    </div>
+    <button class="link" id="zipBtn2" hidden>Tout télécharger en .zip</button>
+  </div>
+  <div id="fileList"></div>
+</section>
+
+<section class="wrap info" id="methode">
+  <div class="info-grid">
+    <div class="info-card"><span class="num">01</span><h3>Analyse</h3><p>Chaque fichier est lu localement : comptage des caractères invisibles par catégorie, repérage des propriétés de document et des blocs C2PA / EXIF / XMP.</p></div>
+    <div class="info-card"><span class="num">02</span><h3>Nettoyage</h3><p>Les marques sont retirées par transformation déterministe, puis les conteneurs Office et PDF sont reconstruits. Le texte visible et la mise en forme restent en place.</p></div>
+    <div class="info-card"><span class="num">03</span><h3>Vérification</h3><p>L’aperçu affiche le fichier nettoyé réellement rendu (Word, PDF ou image), avec le détail de ce qui a été supprimé avant téléchargement.</p></div>
+  </div>
+  <div class="legal">
+    <b>Usage responsable.</b> Cet outil est destiné aux contenus que vous avez produits ou que vous êtes autorisé à modifier : vos cours, vos notes, vos documents administratifs. Il ne garantit pas qu’un détecteur de filigrane statistique échouera, et ne traite pas les filigranes visibles incrustés dans une image. Projet inspiré de <a href="https://github.com/guillaumemeyer/watermarks-remover" target="_blank" rel="noopener">guillaumemeyer/watermarks-remover</a> (MIT).
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Nimba Watermark Remover — traitement 100 % local dans le navigateur.</span>
+    <span>Word · PDF · Images · Texte</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
