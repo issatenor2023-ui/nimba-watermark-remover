@@ -39,7 +39,7 @@
     }
     const u = $("#user").value.trim().toLowerCase();
     const p = $("#pass").value;
-    if (u === LOGIN.user && p === LOGIN.pass) {
+    if (u === LOGIN.user && p.trim().toLowerCase() === LOGIN.pass) {
       $("#loginCard").classList.add("hidden");
       $("#panel").classList.remove("hidden");
       render();
