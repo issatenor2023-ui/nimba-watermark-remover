@@ -52,5 +52,28 @@
     write(db);
     return k;
   }
-  window.NimbaLicence = { status: status, consume: consume, createKey: createKey, read: read, write: write, FREE: FREE };
+  function sessionKind() { try { return sessionStorage.getItem("nimba-open") || ""; } catch (e) { return ""; } }
+  function open(user, pass, key) {
+    const db = read();
+    if (key) {
+      const code = String(key).trim().toUpperCase();
+      const row = db.keys.find((r) => r.k === code && !r.used && r.device === db.device);
+      if (!row) return { ok: false, reason: "key" };
+      row.used = 1;
+      row.usedAt = new Date().toISOString();
+      write(db);
+      try { sessionStorage.setItem("nimba-open", "key"); } catch (e) {}
+      return { ok: true, kind: "key" };
+    }
+    if (String(user || "").trim().toLowerCase() === "essaie" && String(pass || "") === "Libre2026") {
+      if (db.trial < FREE) {
+        try { sessionStorage.setItem("nimba-open", "trial"); } catch (e) {}
+        return { ok: true, kind: "trial", left: FREE - db.trial };
+      }
+      return { ok: false, reason: "trial" };
+    }
+    return { ok: false, reason: "login" };
+  }
+  function isOpen() { return !!sessionKind(); }
+  window.NimbaLicence = { status: status, consume: consume, createKey: createKey, read: read, write: write, FREE: FREE, open: open, isOpen: isOpen, sessionKind: sessionKind };
 })();
