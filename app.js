@@ -622,6 +622,11 @@
     if (e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   });
   input.addEventListener("change", () => { if (input.files.length) addFiles(input.files); input.value = ""; });
+  const sampleBtn = $("#sampleBtn");
+  if (sampleBtn) sampleBtn.addEventListener("click", async () => {
+    try { addFiles([await buildSampleDocx()]); toast("Exemple ajouté : cliquez sur « Nettoyer et prévisualiser »."); }
+    catch (e) { toast("Exemple indisponible : " + e.message); }
+  });
   $("#cleanBtn").addEventListener("click", runClean);
   $("#zipBtn").addEventListener("click", downloadZip);
   $("#zipBtn2").addEventListener("click", downloadZip);
@@ -634,6 +639,27 @@
     $("#results").hidden = true;
   });
 
+
+
+  /* ---------- Exemple de démonstration ---------- */
+  async function buildSampleDocx() {
+    if (typeof JSZip === "undefined") throw new Error("Module ZIP indisponible.");
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>');
+    const p = (t, bold) => '<w:p><w:pPr><w:spacing w:after="160"/></w:pPr><w:r>' + (bold ? '<w:rPr><w:b/><w:sz w:val="30"/></w:rPr>' : '<w:rPr><w:sz w:val="22"/></w:rPr>') + '<w:t xml:space="preserve">' + t + '</w:t></w:r></w:p>';
+    const body =
+      p("NIMBA — Notes de cours", true) +
+      p("Droit pénal général — séance 3​", true) +
+      p("Le principe de la légalité criminelle impose que toute infraction et toute peine soient prévues par la loi ; il constitue la garantie première des libertés individuelles.​") +
+      p("La responsabilité pénale suppose la réunion d’un élément légal, d’un élément matériel et d’un élément moral ; l’absence de l’un d’eux fait obstacle à toute condamnation.") +
+      p("Texte de démonstration généré pour Nimba Watermark Remover⁠. Les marques invisibles de cet exemple (largeur nulle, espaces insécables, caractère tag) et les propriétés du document seront retirées par l’application.", false);
+    zip.file("word/document.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417"/></w:sectPr></w:body></w:document>');
+    zip.file("docProps/core.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Cours de droit pénal — notes</dc:title><dc:creator>ChatGPT</dc:creator><cp:lastModifiedBy>Gemini</cp:lastModifiedBy><cp:keywords>droit pénal, légalité</cp:keywords><dcterms:created xsi:type="dcterms:W3CDTF">2026-12-01T09:00:00Z</dcterms:created></cp:coreProperties>');
+    zip.file("docProps/app.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office Word</Application><Company>OpenAI</Company><Manager>Assistant</Manager></Properties>');
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+    return new File([blob], "exemple-cours-nimba.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  }
 
   /* ---------- Autotest (vérification du moteur en conditions réelles) ---------- */
   async function selfTest() {
@@ -689,8 +715,12 @@
   async function showSelfTest() {
     const panel = document.createElement("div");
     panel.style.cssText = "position:fixed;inset:12px auto auto 12px;z-index:999;background:#fff;border:2px solid #0b3d2e;border-radius:12px;padding:14px 16px;max-width:520px;font:12px/1.5 monospace;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:80vh;overflow:auto";
-    panel.innerHTML = "<b>Autotest Nimba</b><div id='stList'>…</div><div id='stDocx' style='margin-top:8px;background:#eee;padding:4px'></div>";
+    panel.innerHTML = "<b>Autotest Nimba</b><div id='stList'>…</div>";
     document.body.appendChild(panel);
+    const stage = document.createElement("div");
+    stage.id = "stDocx";
+    stage.style.cssText = "position:fixed;right:12px;bottom:12px;width:340px;height:220px;overflow:auto;background:#fff;border:1px solid #ccc;z-index:998;padding:4px";
+    document.body.appendChild(stage);
     const res = await selfTest();
     const ok = res.filter((r) => r.ok).length;
     document.getElementById("stList").innerHTML = res.map((r) => (r.ok ? "✅ " : "❌ ") + esc(r.n) + (r.d ? " — " + esc(r.d) : "")).join("<br>") + "<br><b>" + ok + "/" + res.length + " tests réussis</b>";
