@@ -363,6 +363,13 @@
   function xmlEsc(s) {
     return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
+  function buildVkrReport(text) {
+    const words = (String(text || "").match(/[\p{L}\p{N}]+/gu) || []).length;
+    const pages = Math.max(1, Math.round(words / 230));
+    const chapters = (String(text || "").match(/^Глава\s+\d+/gmi) || []).length || 1;
+    const tpl = "Réécrit ce prompt exact pour tout thème de VKR Universal, ordre n° 188, sans changer le texte. Le fichier compte [N] pages. J'ai vérifié le rendu page par page, mais seulement dans LibreOffice, pas dans Word.\n\nRéglages appliqués (point 44 de l'ordre)\n\n• Times New Roman 14, interligne 1,5, retrait de première ligne 1,25 cm, texte justifié, noir.\n• Marges : gauche 30 mm, droite 10 mm, haut et bas 20 mm.\n• Numéros de page en haut, au centre, en taille 12, sans numéro sur la page de titre.\n• Notes de bas de page en taille 10, numérotation recommencée à chaque page.\n• Introduction, table des matières et liste des références : nouvelle page, majuscules, centrés. Chapitre sur une nouvelle page, avec un interligne supplémentaire entre les titres et le texte.\n• Tableaux : police 12, interligne simple, bordures, ligne d'en-tête répétée. « Tableau N » est placé en haut à gauche, avec le titre en dessous.\n\nQuatre points à vérifier\n\n• Chapitres : pour chaque chapitre i allant de 1 à [NB_CHAPITRES], le titre « Глава i. [TITRE_CHAPITRE_i] » n'existait que dans votre page de plan. Je l'ai recopié avant la première section du chapitre i, et « Глава I, II, III… » devient « Глава 1, 2, 3… » (chiffres arabes, point 47). Les sections sont numérotées [i.1 à i.n_i], où n_i est le nombre de sections du chapitre i ; si le nombre ou les intitulés diffèrent, à ajuster.\n• Oглавление : la page de plan est devenue un sommaire avec numéros de page. J'ai retiré la ligne « Тема : … » (déjà sur la page de titre) et ajouté les entrées « Введение » et « Список использованной литературы ». Les intitulés des sections du plan diffèrent de ceux du corps du texte (par exemple « [INTITULÉ_PLAN_i.j] » contre « [INTITULÉ_CORPS_i.j] »). Je n'y ai pas touché ; à vous de les harmoniser.\n• Numéros de page : le modèle les place en bas, l'ordre les veut en haut. J'ai suivi l'ordre. Même écart pour la marge droite : le modèle a 20 mm, l'ordre 10 mm.\n• Divers : j'ai supprimé les paragraphes vides, ainsi que les sauts de page forcés avant les sections [i.2, i.3, … selon celles qui existent]. Votre texte contient aussi des intitulés en français (« [INTITULÉ_FR_1] », « [INTITULÉ_FR_2] », …) dans les listes de sources ; je les ai laissés tels quels.";
+    return tpl.replace(/\[N\]/g, String(pages)).replace(/\[NB_CHAPITRES\]/g, String(chapters));
+  }
   async function makeDocx(blocks, opts) {
     if (typeof JSZip === "undefined") throw new Error("Module ZIP indisponible.");
     const o = opts || {};
@@ -855,6 +862,30 @@
     return lines.join("\n");
   }
 
+  /* ---------- Porte d'entrée : essai ou licence ---------- */
+  function gateInit() {
+    const gate = document.getElementById("gate");
+    if (!gate || !window.NimbaLicence) return;
+    const L = window.NimbaLicence;
+    if (L.isOpen()) { gate.remove(); return; }
+    gate.hidden = false;
+    const msg = document.getElementById("gateMsg");
+    const left = document.getElementById("gateLeft");
+    const refresh = () => { if (left) left.textContent = L.status().freeLeft; };
+    refresh();
+    document.getElementById("gateBtn").addEventListener("click", () => {
+      const r = L.open(document.getElementById("gateUser").value, document.getElementById("gatePass").value);
+      if (r.ok) { gate.remove(); toast("Accès d'essai ouvert — " + L.status().freeLeft + " essai(s) restant(s)."); }
+      else msg.textContent = r.reason === "trial" ? "Essais gratuits épuisés : ouvrez l'application avec une clé de licence." : "Identifiant ou mot de passe d'essai incorrect.";
+    });
+    document.getElementById("gateKeyBtn").addEventListener("click", () => {
+      const r = L.open("", "", document.getElementById("gateKey").value);
+      if (r.ok) { gate.remove(); toast("Licence activée pour cette session."); }
+      else msg.textContent = "Clé inconnue, déjà utilisée ou liée à un autre appareil.";
+    });
+  }
+  gateInit();
+
   /* ---------- Écouteurs ---------- */
   const drop = $("#drop");
   const input = $("#fileInput");
@@ -914,6 +945,7 @@
   document.addEventListener("click", (ev) => {
     const link = ev.target.closest("#fileList a[download]");
     if (!link || !window.NimbaLicence) return;
+    if (window.NimbaLicence.sessionKind() === "key") return;
     const res = window.NimbaLicence.consume();
     if (!res.ok) {
       ev.preventDefault();
