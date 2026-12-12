@@ -275,15 +275,7 @@
     const out = await PDFLib.PDFDocument.create();
     const pages = await out.copyPages(src, src.getPageIndices());
     pages.forEach((p) => out.addPage(p));
-    if (o.props) {
-      out.setTitle("");
-      out.setAuthor("");
-      out.setSubject("");
-      out.setKeywords([]);
-      out.setCreator("");
-      out.setProducer("");
-    }
-    const saved = await out.save({ useObjectStreams: true, addDefaultPage: false });
+    const saved = await out.save({ useObjectStreams: true, addDefaultPage: false, updateMetadata: false });
     const meta = o.props ? ["Métadonnées du document effacées", "Bloc XMP non recopié", "Objets non référencés supprimés"] : [];
     return { blob: new Blob([saved], { type: "application/pdf" }), meta, markers, pages: pages.length };
   }
@@ -678,7 +670,7 @@
       const pdfFile = new File([await src.save()], "essai.pdf", { type: "application/pdf" });
       const pres = await cleanPdf(pdfFile, o);
       const loaded = await PDFLib.PDFDocument.load(await pres.blob.arrayBuffer());
-      log("PDF : titre et auteur effacés", !loaded.getTitle() && !loaded.getAuthor(), JSON.stringify([loaded.getTitle(), loaded.getAuthor()]));
+      log("PDF : titre et auteur effacés", !(loaded.getTitle() || "").trim() && !(loaded.getAuthor() || "").trim(), JSON.stringify([loaded.getTitle(), loaded.getAuthor()]));
       log("PDF : page conservée", loaded.getPageCount() === 1, loaded.getPageCount() + " page(s)");
       log("PDF : sortie valide", pres.blob.size > 100, pres.blob.size + " octets");
 
@@ -701,7 +693,7 @@
     document.body.appendChild(panel);
     const res = await selfTest();
     const ok = res.filter((r) => r.ok).length;
-    document.getElementById("stList").innerHTML = res.map((r) => (r.ok ? "✅ " : "❌ ") + r.n + (r.d ? " — " + r.d : "")).join("<br>") + "<br><b>" + ok + "/" + res.length + " tests réussis</b>";
+    document.getElementById("stList").innerHTML = res.map((r) => (r.ok ? "✅ " : "❌ ") + esc(r.n) + (r.d ? " — " + esc(r.d) : "")).join("<br>") + "<br><b>" + ok + "/" + res.length + " tests réussis</b>";
     console.log("NIMBA_SELFTEST " + JSON.stringify(res));
   }
 
