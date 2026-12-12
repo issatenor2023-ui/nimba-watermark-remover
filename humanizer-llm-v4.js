@@ -351,7 +351,7 @@
       if (key) key.value = CFG.key || "";
       if (model) model.value = CFG.model || "";
       if (base) { base.value = CFG.base || ""; base.style.display = CFG.provider === "custom" ? "" : "none"; }
-      if (state) state.textContent = CFG.key || CFG.provider === "ollama" ? "prêt" : "clé requise";
+      if (state) state.textContent = (CFG.key || CFG.provider === "ollama" || /pollinations|localhost|127\.0\.0\.1/.test(CFG.base || "")) ? "prêt" : "clé requise";
     }
     paint();
 
