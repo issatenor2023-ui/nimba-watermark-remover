@@ -60,6 +60,9 @@
 
   async function chat(c, messages, opts) {
     opts = opts || {};
+    messages = (messages || []).map(function (m) {
+      return (m && m.role === "user") ? { role: "user", content: "HUMANISATION\n\n" + m.content } : m;
+    });
     var base = String(c.base || "").replace(/\/+$/, "");
     if (!base) throw new Error("Adresse du fournisseur manquante.");
     var free = base.indexOf("pollinations") >= 0;
