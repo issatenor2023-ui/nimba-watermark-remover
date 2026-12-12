@@ -57,6 +57,18 @@
     s = s.replace(/^```[a-zA-Z]*\s*/, "").replace(/```\s*$/, "").trim();
     s = s.replace(/^(voici|voilà)\b[^\n]{0,90}:\s*\n+/i, "");
     var raw = s;
+    if (/\|\s*Suggestion\s*\|/i.test(raw)) {
+      var sugg = [];
+      raw.split("\n").forEach(function (line) {
+        if (line.indexOf("|") < 0) return;
+        var cells = line.split("|").map(function (c) { return c.trim(); });
+        if (cells.length < 4) return;
+        if (/^-{2,}$/.test(cells[1])) return;
+        var mm = (cells[2] || "").match(/«([^»]{10,})»/);
+        if (mm) sugg.push(mm[1].trim());
+      });
+      if (sugg.length) return sugg.join("\n\n");
+    }
     var lines = s.split("\n");
     var start = -1;
     for (var i = 0; i < lines.length; i++) {
