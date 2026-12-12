@@ -136,7 +136,7 @@ header.topbar{position:sticky;top:0;z-index:30;background:rgba(251,250,246,.88);
 @keyframes sp{to{transform:rotate(360deg)}}
 
 .info{padding:44px 0 20px}
-.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
 .info-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
 .info-card h3{margin:0 0 6px;font-size:14.5px}
 .info-card p{margin:0;font-size:13px;color:var(--ink-2)}
@@ -172,6 +172,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
     </a>
     <nav class="topnav">
       <a href="#atelier" class="keep">Atelier</a>
+      <a href="humanizer.html" target="_blank" rel="noopener" class="keep">Humaniseur</a>
       <a href="#methode" class="keep">Méthode</a>
       <span class="pill"><span class="dot"></span>Traitement local</span>
     </nav>
@@ -189,6 +190,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
         <span class="chip-stat">Aucun envoi réseau</span>
         <span class="chip-stat">Sortie Word (.docx)</span><span class="chip-stat">Aperçu réel avant téléchargement</span>
         <span class="chip-stat">Word, PDF, images, texte</span>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="#atelier">Nettoyer un document</a>
+        <a class="btn btn-ghost" href="humanizer.html" target="_blank" rel="noopener">Ouvrir l’humaniseur</a>
       </div>
     </div>
     <aside class="hero-card" aria-label="Ce que l’outil retire">
@@ -222,7 +227,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
       <button class="btn btn-primary" id="cleanBtn" disabled><span id="cleanLabel">Nettoyer et prévisualiser</span></button>
       <button class="btn btn-ghost" id="sampleBtn">Tester avec un exemple</button>
       <button class="btn btn-ghost" id="clearBtn" disabled>Tout retirer</button>
-      <button class="btn btn-ghost" id="zipBtn" disabled>Télécharger tout (.zip)</button>
+      <button class="btn btn-ghost" id="zipBtn" disabled>Archive .zip (plusieurs fichiers)</button>
     </div>
     <p class="note" id="engineNote">Moteur prêt : analyse locale, aucun fichier transmis.</p>
   </div>
@@ -257,7 +262,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
       <h2>Résultats</h2>
       <p id="resultsSub"></p>
     </div>
-    <button class="link" id="zipBtn2" hidden>Tout télécharger en .zip</button>
+    <button class="link" id="zipBtn2" hidden>Télécharger l’archive .zip des fichiers</button>
   </div>
   <div id="fileList"></div>
 </section>
@@ -267,6 +272,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
     <div class="info-card"><span class="num">01</span><h3>Analyse</h3><p>Chaque fichier est lu localement : comptage des caractères invisibles par catégorie, repérage des propriétés de document et des blocs C2PA / EXIF / XMP.</p></div>
     <div class="info-card"><span class="num">02</span><h3>Nettoyage</h3><p>Les marques sont retirées par transformation déterministe, puis les conteneurs Office et PDF sont reconstruits. Le texte visible et la mise en forme restent en place.</p></div>
     <div class="info-card"><span class="num">03</span><h3>Vérification</h3><p>L’aperçu affiche le fichier nettoyé réellement rendu (Word, PDF ou image), avec le détail de ce qui a été supprimé avant téléchargement.</p></div>
+    <div class="info-card"><span class="num">04</span><h3>Humanisation</h3><p>L’humaniseur, dans une fenêtre séparée, réécrit les tournures mécaniques (formules d’ouverture, connecteurs en série, phrases calibrées) et rend un .docx.</p></div>
   </div>
   <div class="legal">
     <b>Usage responsable.</b> Cet outil est destiné aux contenus que vous avez produits ou que vous êtes autorisé à modifier : vos cours, vos notes, vos documents administratifs. Il ne garantit pas qu’un détecteur de filigrane statistique échouera, et ne traite pas les filigranes visibles incrustés dans une image. Projet inspiré de <a href="https://github.com/guillaumemeyer/watermarks-remover" target="_blank" rel="noopener">guillaumemeyer/watermarks-remover</a> (MIT).
@@ -287,6 +293,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
