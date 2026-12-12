@@ -558,7 +558,10 @@
         const a = document.createElement("a");
         a.href = url;
         a.download = ($("#title").value.trim() || "document") + "-humanise.docx";
+        a.rel = "noopener";
+        document.body.appendChild(a);
         a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         toast("Document Word généré."); refreshLicence();
       } catch (e) { toast("Export impossible : " + e.message); }
