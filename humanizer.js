@@ -351,10 +351,10 @@
 
     // Reprise d’un document envoyé depuis l’application principale
     try {
-      const handoff = sessionStorage.getItem("nimba-humanize");
+      const handoff = localStorage.getItem("nimba-humanize");
       if (handoff) {
         const d = JSON.parse(handoff);
-        sessionStorage.removeItem("nimba-humanize");
+        localStorage.removeItem("nimba-humanize");
         if (d && d.text) { setSource(d.name || "document", d.text); toast("Document reçu du Watermark Remover."); }
       }
     } catch (e) { /* stockage indisponible */ }
