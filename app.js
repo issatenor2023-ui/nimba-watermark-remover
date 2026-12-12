@@ -873,13 +873,13 @@
     const left = document.getElementById("gateLeft");
     const refresh = () => { if (left) left.textContent = L.status().freeLeft; };
     refresh();
-    document.getElementById("gateBtn").addEventListener("click", () => {
-      const r = L.open(document.getElementById("gateUser").value, document.getElementById("gatePass").value);
+    document.getElementById("gateBtn").addEventListener("click", async () => {
+      const r = await L.open(document.getElementById("gateUser").value, document.getElementById("gatePass").value);
       if (r.ok) { gate.remove(); toast("Accès d'essai ouvert — " + L.status().freeLeft + " essai(s) restant(s)."); }
       else msg.textContent = r.reason === "trial" ? "Essais gratuits épuisés : ouvrez l'application avec une clé de licence." : "Identifiant ou mot de passe d'essai incorrect.";
     });
-    document.getElementById("gateKeyBtn").addEventListener("click", () => {
-      const r = L.open("", "", document.getElementById("gateKey").value);
+    document.getElementById("gateKeyBtn").addEventListener("click", async () => {
+      const r = await L.open("", "", document.getElementById("gateKey").value);
       if (r.ok) { gate.remove(); toast("Licence activée pour cette session."); }
       else msg.textContent = "Clé inconnue, déjà utilisée ou liée à un autre appareil.";
     });
