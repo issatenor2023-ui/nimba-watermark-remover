@@ -105,21 +105,18 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
         <div>
           <label class="field" for="engine">Moteur de réécriture</label>
           <select id="engine">
-            <option value="llm" selected>IA — réécriture réelle (clé API)</option>
+            <option value="llm" selected>IA — réécriture réelle (sans clé)</option>
             <option value="local">Local — règles seulement, hors ligne</option>
           </select>
         </div>
         <div id="llmBox" style="border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfdfb">
           <label class="field" for="provider">Fournisseur</label>
           <select id="provider"></select>
-          <label class="field" for="apikey" style="margin-top:8px">Clé API</label>
-          <input id="apikey" type="password" autocomplete="off" placeholder="sk-…">
           <label class="field" for="model" style="margin-top:8px">Modèle</label>
           <input id="model" type="text" spellcheck="false">
           <label class="field" for="apibase" style="margin-top:8px">URL personnalisée</label>
           <input id="apibase" type="text" spellcheck="false" placeholder="https://…/v1" style="display:none">
           <div class="row" style="margin-top:8px;align-items:center">
-            <button class="btn btn-ghost btn-sm" id="llmTest" type="button">Tester la clé</button>
             <span class="note" id="llmState">—</span>
           </div>
           <label class="field" for="depth" style="margin-top:8px">Profondeur</label>
