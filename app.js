@@ -13,6 +13,8 @@
   function readOptions() {
     const o = {};
     optionIds.forEach((k) => (o[k.toLowerCase()] = $("#opt" + k).checked));
+    o.out = $("#outWord") && $("#outWord").checked ? "word" : "original";
+    o.pdfMode = $("#pdfText") && $("#pdfText").checked ? "text" : "image";
     return o;
   }
 
@@ -350,6 +352,159 @@
     return { blob, chars: r.counts, meta, sample: r.text.slice(0, 12000), originalSample: before.slice(0, 12000), notes: [], removedParts: [] };
   }
 
+
+  /* ---------- Générateur de documents Word (.docx) ---------- */
+  const EMU_CM = 360000;
+  function xmlEsc(s) {
+    return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+  async function makeDocx(blocks, opts) {
+    if (typeof JSZip === "undefined") throw new Error("Module ZIP indisponible.");
+    const o = opts || {};
+    const zip = new JSZip();
+    const images = [];
+    let body = "";
+    blocks.forEach((b, idx) => {
+      const brk = b.br ? "<w:pageBreakBefore/>" : "";
+      if (b.t === "img") {
+        images.push(b);
+        const rid = "rId" + (100 + images.length);
+        body += '<w:p><w:pPr>' + (b.br ? "<w:pageBreakBefore/>" : "") + '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + Math.round(b.cx) + '" cy="' + Math.round(b.cy) + '"/><wp:docPr id="' + (idx + 1) + '" name="Page ' + (idx + 1) + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + (idx + 1) + '" name="page' + (idx + 1) + '.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + Math.round(b.cx) + '" cy="' + Math.round(b.cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+      } else {
+        const sz = Math.max(16, Math.min(48, b.size || 22));
+        const run = '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' + (b.bold ? "<w:b/>" : "") + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr><w:t xml:space="preserve">' + xmlEsc(b.text) + "</w:t></w:r>";
+        body += '<w:p><w:pPr>' + brk + '<w:spacing w:before="' + (b.bold ? 160 : 0) + '" w:after="140" w:line="288" w:lineRule="auto"/><w:jc w:val="' + (b.align || "both") + '"/></w:pPr>' + run + "</w:p>";
+      }
+    });
+    const m = o.margin || 1417;
+    const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + m + '" w:right="' + m + '" w:bottom="' + m + '" w:left="' + m + '" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    zip.file("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file("_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file("word/document.xml", doc);
+    if (images.length) {
+      let rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+      images.forEach((b, i) => {
+        const rid = "rId" + (100 + i + 1);
+        rels += '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/page' + (i + 1) + '.jpeg"/>';
+        zip.file("word/media/page" + (i + 1) + ".jpeg", b.data, { base64: true });
+      });
+      zip.file("word/_rels/document.xml.rels", rels + "</Relationships>");
+    }
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+    return { blob, images: images.length };
+  }
+
+  /* ---------- PDF → Word ---------- */
+  function pdfWorker() {
+    if (typeof pdfjsLib === "undefined") throw new Error("Module PDF de conversion indisponible.");
+    if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+  }
+  async function pdfToDocxPages(file) {
+    pdfWorker();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjsLib.getDocument({ data: data, useSystemFonts: true }).promise;
+    const blocks = [];
+    const maxCx = 19 * EMU_CM, maxCy = 27.7 * EMU_CM;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const ratio = Math.min(maxCx / canvas.width, maxCy / canvas.height);
+      blocks.push({ t: "img", data: dataUrl.split(",")[1], cx: canvas.width * ratio, cy: canvas.height * ratio, br: i > 1 });
+      page.cleanup();
+    }
+    const out = await makeDocx(blocks, { margin: 567 });
+    return { blob: out.blob, pages: pdf.numPages };
+  }
+  function linesFromPage(tc) {
+    const lines = [];
+    for (const it of tc.items) {
+      if (!it.str || !it.str.trim()) continue;
+      const y = it.transform[5], x = it.transform[4];
+      const h = Math.abs(it.transform[3]) || it.height || 10;
+      let ln = null;
+      for (const l of lines) if (Math.abs(l.y - y) < Math.max(2.2, h * 0.4)) { ln = l; break; }
+      if (!ln) { ln = { y: y, h: h, items: [] }; lines.push(ln); }
+      ln.items.push({ x: x, str: it.str, font: it.fontName || "" });
+      ln.h = Math.max(ln.h, h);
+    }
+    lines.sort((a, b) => b.y - a.y);
+    lines.forEach((l) => {
+      l.items.sort((a, b) => a.x - b.x);
+      l.text = l.items.map((i) => i.str).join(" ").replace(/\s+/g, " ").trim();
+      l.bold = /bold/i.test(l.items.map((i) => i.font).join(" "));
+    });
+    return lines.filter((l) => l.text);
+  }
+  async function pdfToDocxText(file, o) {
+    pdfWorker();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const pdf = await pdfjsLib.getDocument({ data: data }).promise;
+    const blocks = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const lines = linesFromPage(tc);
+      let para = [], prev = null, maxH = 0;
+      const flush = () => {
+        if (!para.length) return;
+        const text0 = para.join(" ");
+        const r = cleanText(text0, o);
+        const size = Math.max(18, Math.min(40, Math.round(maxH * 2)));
+        blocks.push({ t: "p", text: r.text, size: size, bold: maxH > 12 || /bold/i.test(para.font || ""), br: blocks.length === 0 ? false : false });
+        para = []; maxH = 0;
+      };
+      for (const l of lines) {
+        const gap = prev ? prev.y - l.y : 0;
+        const bigGap = prev ? gap > Math.max(l.h * 1.9, 16) : false;
+        const newPara = prev && (bigGap || (/[.:;!?»]$/.test(para.join(" ").slice(-1)) && /^[A-ZÀ-Ý0-9«]/.test(l.text)));
+        if (newPara) flush();
+        para.push(l.text);
+        maxH = Math.max(maxH, l.h);
+        prev = l;
+      }
+      flush();
+      if (i < pdf.numPages && blocks.length) blocks[blocks.length - 1].br = false;
+    }
+    const out = await makeDocx(blocks, { margin: 1417 });
+    return { blob: out.blob, pages: pdf.numPages, paragraphs: blocks.length };
+  }
+  async function textToDocx(text) {
+    const blocks = [];
+    const parts = String(text || "").split(/\r?\n/);
+    for (const p of parts) {
+      const t = p.replace(/\s+$/, "");
+      if (!t.trim()) continue;
+      blocks.push({ t: "p", text: t, size: 22, align: "left" });
+    }
+    if (!blocks.length) blocks.push({ t: "p", text: "Document vide.", size: 22 });
+    const out = await makeDocx(blocks, { margin: 1417 });
+    return { blob: out.blob };
+  }
+  async function imageToDocx(blob) {
+    const dataUrl = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(blob);
+    });
+    const bmp = await createImageBitmap(blob);
+    const maxCx = 17 * EMU_CM, maxCy = 24 * EMU_CM;
+    const ratio = Math.min(maxCx / bmp.width, maxCy / bmp.height);
+    const b64 = String(dataUrl).split(",")[1];
+    const out = await makeDocx([{ t: "img", data: b64, cx: bmp.width * ratio, cy: bmp.height * ratio, br: false }], { margin: 1134 });
+    return { blob: out.blob };
+  }
+
   /* ---------- Traitement ---------- */
   async function processItem(item, o) {
     const file = item.file;
@@ -362,28 +517,73 @@
     else if (kind === "text") res = await cleanTextFile(file, o);
     else throw new Error("Format non pris en charge : aucune modification n’a été appliquée.");
 
-    const outExt = res.outExt || extOf(file.name) || "bin";
+    let blobOut = res.blob;
+    let outExt = res.outExt || extOf(file.name) || "bin";
+    let outKind = kind;
+    const notes = (res.notes || []).slice();
+    const srcExt = extOf(file.name);
+
+    if (o.out === "word") {
+      try {
+        if (kind === "pdf") {
+          const conv = o.pdfMode === "text" ? await pdfToDocxText(file, o) : await pdfToDocxPages(file);
+          blobOut = conv.blob;
+          outExt = "docx";
+          outKind = "docx";
+          notes.push(o.pdfMode === "text"
+            ? "Converti en Word éditable (.docx) : " + conv.pages + " page(s), texte repris du PDF"
+            : "Converti en Word (.docx) : " + conv.pages + " page(s) rendues en image pleine page");
+        } else if (kind === "text") {
+          const conv = await textToDocx(res.sample || "");
+          blobOut = conv.blob;
+          outExt = "docx";
+          outKind = "docx";
+          notes.push("Converti en Word (.docx)");
+        } else if (kind === "image") {
+          const conv = await imageToDocx(res.blob);
+          blobOut = conv.blob;
+          outExt = "docx";
+          outKind = "docx";
+          notes.push("Image nettoyée insérée dans un document Word (.docx)");
+        } else if (kind === "zip" && ["odt", "ods", "epub"].includes(srcExt)) {
+          const conv = await textToDocx(res.sample || "");
+          blobOut = conv.blob;
+          outExt = "docx";
+          outKind = "docx";
+          notes.push("Converti en Word (.docx) à partir du texte du document");
+        } else if (kind === "zip" && ["docx", "docm"].includes(srcExt)) {
+          outKind = "docx";
+        } else if (kind === "zip") {
+          notes.push("Tableur ou présentation : livré au format d’origine, sans conversion Word.");
+        }
+      } catch (e) {
+        notes.push("Conversion en Word impossible (" + ((e && e.message) || e) + ") : fichier livré au format d’origine.");
+      }
+    }
+
     const outName = baseOf(file.name) + "-nimba." + outExt;
     const chars = res.chars || {};
     const totalChars = Object.values(chars).reduce((a, b) => a + b, 0);
+    item.outKind = outKind;
     item.report = {
       kind,
+      outKind,
       chars,
       totalChars,
       meta: res.meta || [],
       markers: res.markers || [],
       removedParts: [...new Set(res.removedParts || [])],
-      notes: res.notes || [],
+      notes,
       hiddenCount: res.hiddenCount || 0,
       sample: res.sample || "",
       originalSample: res.originalSample || "",
       bytesBefore: file.size,
-      bytesAfter: res.blob.size,
+      bytesAfter: blobOut.size,
       ms: Math.round(performance.now() - started),
     };
-    item.outBlob = res.blob;
+    item.outBlob = blobOut;
     item.outName = outName;
-    item.outUrl = URL.createObjectURL(res.blob);
+    item.outUrl = URL.createObjectURL(blobOut);
     item.status = "ok";
   }
 
@@ -406,29 +606,31 @@
     if (!bits.length) return '<details class="details"><summary>Détail du nettoyage</summary><div class="none">Aucune marque détectée : le fichier était déjà propre. Une copie nettoyée est tout de même produite.</div></details>';
     return '<details class="details"><summary>Détail du nettoyage (' + bits.length + ')</summary><ul>' + bits.join("") + "</ul></details>";
   }
+  function originalPane(item) {
+    if (item.kind === "pdf") return '<iframe class="pdf-frame" data-orig="' + item.id + '" title="Aperçu original"></iframe>';
+    if (item.kind === "image") return '<div style="padding:12px;background:#fff"><img src="' + item.srcUrl + '" alt="Fichier original" style="max-width:100%;max-height:420px;display:block;margin:auto"></div>';
+    if (item.kind === "zip" && /^docx$/i.test(extOf(item.file.name))) return '<div class="doc-render" data-docx-orig="' + item.id + '"></div>';
+    return '<pre class="txt-render">' + esc(item.report.originalSample || "Aperçu original indisponible pour ce format.") + "</pre>";
+  }
   function previewMarkup(item) {
     const r = item.report;
     const id = item.id;
-    if (r.kind === "pdf") {
-      return '<div class="preview-tools"><span class="seg" data-seg="' + id + '"><button data-v="out" class="on">Nettoyé</button><button data-v="orig">Original</button></span></div>' +
-        '<div class="preview"><div class="pane on" data-pane="out"><iframe class="pdf-frame" src="' + item.outUrl + '#toolbar=0&navpanes=0" title="Aperçu PDF nettoyé"></iframe></div>' +
-        '<div class="pane" data-pane="orig"><iframe class="pdf-frame" data-orig="' + id + '" title="Aperçu PDF original"></iframe></div></div>';
+    let outPane = "";
+    let label = "Nettoyé";
+    if (r.outKind === "pdf") {
+      outPane = '<iframe class="pdf-frame" src="' + item.outUrl + '#toolbar=0&navpanes=0" title="Aperçu PDF nettoyé"></iframe>';
+    } else if (r.outKind === "image") {
+      outPane = '<div style="padding:12px;background:#fff"><img src="' + item.outUrl + '" alt="Image nettoyée" style="max-width:100%;max-height:420px;display:block;margin:auto"></div>';
+    } else if (r.outKind === "docx") {
+      outPane = '<div class="doc-render" data-docx-out="' + id + '"></div>';
+      label = "Word nettoyé";
+    } else {
+      outPane = '<pre class="txt-render">' + esc(r.sample || "(aperçu indisponible)") + "</pre>";
     }
-    if (r.kind === "image") {
-      return '<div class="preview"><div class="img-pair"><figure><figcaption>Avant</figcaption><img src="' + item.srcUrl + '" alt="Image originale"></figure>' +
-        '<figure><figcaption>Après — Nimba</figcaption><img src="' + item.outUrl + '" alt="Image nettoyée"></figure></div></div>';
-    }
-    if (r.kind === "zip" && /^docx$/i.test(extOf(item.file.name))) {
-      return '<div class="preview-tools"><span class="seg" data-seg="' + id + '"><button data-v="out" class="on">Nettoyé</button><button data-v="orig">Original</button></span><span class="metric">Rendu Word réel</span></div>' +
-        '<div class="preview"><div class="pane on" data-pane="out"><div class="doc-render" data-docx-out="' + id + '"></div></div>' +
-        '<div class="pane" data-pane="orig"><div class="doc-render" data-docx-orig="' + id + '"></div></div></div>';
-    }
-    if (r.kind === "text" || r.sample) {
-      return '<div class="preview-tools"><span class="seg" data-seg="' + id + '"><button data-v="out" class="on">Nettoyé</button><button data-v="orig">Original</button></span></div>' +
-        '<div class="preview"><div class="pane on" data-pane="out"><pre class="txt-render">' + esc(r.sample || "(aperçu indisponible)") + "</pre></div>" +
-        '<div class="pane" data-pane="orig"><pre class="txt-render">' + esc(r.originalSample || "(aperçu original indisponible pour ce conteneur)") + "</pre></div></div>";
-    }
-    return '<div class="preview" style="padding:16px"><p class="note" style="margin:0">Aperçu visuel non disponible pour ce format. Le fichier nettoyé est prêt au téléchargement.</p></div>';
+    return '<div class="preview-tools"><span class="seg" data-seg="' + id + '"><button data-v="out" class="on">' + label + '</button><button data-v="orig">Original</button></span>' +
+      (r.outKind === "docx" ? '<span class="metric">Rendu Word réel</span>' : "") + "</div>" +
+      '<div class="preview"><div class="pane on" data-pane="out">' + outPane + "</div>" +
+      '<div class="pane" data-pane="orig">' + originalPane(item) + "</div></div>";
   }
   function renderItem(item) {
     const r = item.report;
@@ -451,6 +653,7 @@
       if (r.markers.length) metrics.push(metric("<b>" + r.markers.length + "</b> marqueur(s) technique(s)", "gold"));
       if (r.removedParts.length) metrics.push(metric("<b>" + r.removedParts.length + "</b> partie(s) Office"));
       if (r.hiddenCount) metrics.push(metric("<b>" + r.hiddenCount + "</b> texte(s) masqué(s)", "gold"));
+      if (r.outKind === "docx" && !(r.kind === "zip" && /^docx$/i.test(extOf(item.file.name)))) metrics.push(metric("<b>Word</b> .docx", "gold"));
       if (item.file.size && r.bytesAfter < item.file.size) metrics.push(metric("−<b>" + fmtSize(item.file.size - r.bytesAfter) + "</b>"));
       metrics.push(metric("<b>" + r.ms + " ms</b>"));
       body = '<div class="summary">' + metrics.join("") + "</div>" + reportDetails(item) + previewMarkup(item) +
@@ -599,6 +802,7 @@
     items.forEach((i) => {
       const r = i.report;
       lines.push("• " + i.file.name + " → " + i.outName);
+      lines.push("  Sortie : " + i.outName + (r.outKind === "docx" ? " (Word)" : ""));
       lines.push("  Taille : " + fmtSize(r.bytesBefore) + " → " + fmtSize(r.bytesAfter));
       lines.push("  Caractères invisibles retirés : " + r.totalChars);
       if (r.hiddenCount) lines.push("  Texte masqué : " + r.hiddenCount + " run(s)");
@@ -624,7 +828,7 @@
   input.addEventListener("change", () => { if (input.files.length) addFiles(input.files); input.value = ""; });
   const sampleBtn = $("#sampleBtn");
   if (sampleBtn) sampleBtn.addEventListener("click", async () => {
-    try { addFiles([await buildSampleDocx()]); toast("Exemple ajouté : cliquez sur « Nettoyer et prévisualiser »."); }
+    try { addFiles([await buildSampleDocx(), await buildSamplePdf()]); toast("Exemples Word et PDF ajoutés : cliquez sur « Nettoyer et prévisualiser »."); }
     catch (e) { toast("Exemple indisponible : " + e.message); }
   });
   $("#cleanBtn").addEventListener("click", runClean);
@@ -642,6 +846,44 @@
 
 
   /* ---------- Exemple de démonstration ---------- */
+
+  async function buildSamplePdf() {
+    if (typeof PDFLib === "undefined") throw new Error("Module PDF indisponible.");
+    const doc = await PDFLib.PDFDocument.create();
+    const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const draw = (page, text, x, y, size, f) => page.drawText(text, { x: x, y: y, size: size, font: f || font, color: PDFLib.rgb(0.09, 0.12, 0.1) });
+    const p1 = doc.addPage([595, 842]);
+    draw(p1, "NIMBA — Notes de cours", 60, 770, 20, bold);
+    draw(p1, "Droit pénal général — séance 3", 60, 740, 14, bold);
+    const lines1 = [
+      "Le principe de la légalité criminelle impose que toute infraction et",
+      "toute peine soient prévues par la loi. Il constitue la garantie",
+      "première des libertés individuelles.",
+      "",
+      "La responsabilité pénale suppose la réunion d'un élément légal,",
+      "d'un élément matériel et d'un élément moral. L'absence de l'un",
+      "d'eux fait obstacle à toute condamnation."
+    ];
+    lines1.forEach((l, i) => draw(p1, l, 60, 690 - i * 22, 11));
+    const p2 = doc.addPage([595, 842]);
+    draw(p2, "2. Les sources du droit pénal", 60, 770, 14, bold);
+    const lines2 = [
+      "La loi est la source principale. Le règlement précise ses modalités",
+      "d'application. La jurisprudence interprète l'incrimination.",
+      "",
+      "Document de démonstration : ses propriétés (titre, auteur, producteur)",
+      "seront effacées et il sera rendu en Word."
+    ];
+    lines2.forEach((l, i) => draw(p2, l, 60, 730 - i * 22, 11));
+    doc.setTitle("Notes de cours — PDF de démonstration");
+    doc.setAuthor("ChatGPT");
+    doc.setSubject("Démonstration Nimba");
+    doc.setProducer("OpenAI");
+    const bytes = await doc.save();
+    return new File([bytes], "exemple-notes-nimba.pdf", { type: "application/pdf" });
+  }
+
   async function buildSampleDocx() {
     if (typeof JSZip === "undefined") throw new Error("Module ZIP indisponible.");
     const zip = new JSZip();
@@ -690,7 +932,9 @@
       log("DOCX : rendu Word réel", document.getElementById("stDocx").querySelector(".docx") !== null, "");
 
       const src = await PDFLib.PDFDocument.create();
-      src.addPage();
+      const sp = src.addPage();
+      const sf = await src.embedFont(PDFLib.StandardFonts.Helvetica);
+      sp.drawText("Bonjour le monde — essai de conversion", { x: 50, y: 700, size: 14, font: sf });
       src.setTitle("Confidentiel");
       src.setAuthor("ChatGPT");
       const pdfFile = new File([await src.save()], "essai.pdf", { type: "application/pdf" });
@@ -699,6 +943,15 @@
       log("PDF : titre et auteur effacés", !(loaded.getTitle() || "").trim() && !(loaded.getAuthor() || "").trim(), JSON.stringify([loaded.getTitle(), loaded.getAuthor()]));
       log("PDF : page conservée", loaded.getPageCount() === 1, loaded.getPageCount() + " page(s)");
       log("PDF : sortie valide", pres.blob.size > 100, pres.blob.size + " octets");
+
+      const ctext = await pdfToDocxText(pdfFile, o);
+      const ctZip = await JSZip.loadAsync(await ctext.blob.arrayBuffer());
+      const ctDoc = await ctZip.file("word/document.xml").async("string");
+      log("PDF→Word éditable : contenu repris", /Bonjour|NIMBA|Texte/.test(ctDoc) || ctDoc.indexOf("<w:t") > 0, ctDoc.length + " octets");
+      const cimg = await pdfToDocxPages(pdfFile);
+      const ciZip = await JSZip.loadAsync(await cimg.blob.arrayBuffer());
+      const media = Object.keys(ciZip.files).filter((n) => n.indexOf("word/media/") === 0);
+      log("PDF→Word fidèle : pages en images", media.length === 1, media.join(", "));
 
       const cv = document.createElement("canvas");
       cv.width = 40; cv.height = 40;
