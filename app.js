@@ -841,17 +841,42 @@
     try { addFiles([await buildSampleDocx(), await buildSamplePdf()]); toast("Exemples Word et PDF ajoutés : cliquez sur « Nettoyer et prévisualiser »."); }
     catch (e) { toast("Exemple indisponible : " + e.message); }
   });
-  document.addEventListener("click", (ev) => {
+  function idbPut(key, val) {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("nimba", 1);
+        req.onupgradeneeded = () => { try { req.result.createObjectStore("files"); } catch (e) {} };
+        req.onerror = () => resolve(false);
+        req.onsuccess = () => {
+          try {
+            const tx = req.result.transaction("files", "readwrite");
+            tx.objectStore("files").put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        };
+      } catch (e) { resolve(false); }
+    });
+  }
+  document.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-humanize]");
     if (!b) return;
     const item = state.items.find((i) => String(i.id) === b.dataset.humanize);
     if (!item || !item.report) return;
     try {
-      const payload = JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText });
-      localStorage.setItem("nimba-humanize", payload);
-      try { sessionStorage.setItem("nimba-humanize", payload); } catch (e2) {}
-      let target = "humanizer.html?v=15";
-      if (item.report.fullText && item.report.fullText.length < 20000) target += "#t=" + b64EncodeUnicode(item.report.fullText);
+      let target = "humanizer.html?v=16";
+      let sentDoc = false;
+      if (item.outBlob && /\.docx$/i.test(item.outName || "")) {
+        sentDoc = await idbPut("nimba-docx", { name: item.outName, blob: item.outBlob });
+      }
+      if (sentDoc) {
+        target += "?from=docx";
+      } else {
+        const payload = JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText });
+        try { localStorage.setItem("nimba-humanize", payload); } catch (e2) {}
+        try { sessionStorage.setItem("nimba-humanize", payload); } catch (e3) {}
+        if (item.report.fullText && item.report.fullText.length < 20000) target += "#t=" + b64EncodeUnicode(item.report.fullText);
+      }
       window.open(target, "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
