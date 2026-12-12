@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimba — Espace des clés d'essai</title>
+<meta name="description" content="Espace réservé : génération de clés d'essai pour le nettoyage et l'humanisation des documents.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b3d2e'/%3E%3Cpath d='M18 46V18l28 28V18' fill='none' stroke='%23f5c451' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#0f1c17;--muted:#6b7d74;--paper:#fbfaf6;--card:#fff;--line:#e3e5dd;--green:#0b3d2e;--green2:#12513c;--gold:#d8a72c;--goldSoft:#fdf4d9;--red:#b4322c;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Inter","Segoe UI",system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+header a{color:#f5c451;text-decoration:none;font-weight:600;font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.4px}
+.brand span{color:var(--gold)}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 6px}
+p.lead{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:18px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 220px}
+button{cursor:pointer;font:inherit;font-weight:600;border-radius:10px;border:1px solid transparent;padding:11px 16px}
+.btn-gold{background:var(--gold);color:#231a04}
+.btn-green{background:var(--green);color:#fff}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+.keys{display:grid;gap:12px;margin-top:14px}
+.key{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;flex-wrap:wrap}
+.key code{font:600 16px/1.2 ui-monospace,Menlo,monospace;letter-spacing:1px}
+.tag{font-size:12px;background:var(--goldSoft);color:#5c4407;border-radius:999px;padding:3px 9px}
+.tag.out{background:#f2f2ee;color:#8a8a80}
+.hidden{display:none}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">NIMBA <span>CLÉS</span></div>
+  <a href="index.html">← Retour à l'application</a>
+</header>
+
+<main>
+  <h1>Espace des clés d'essai</h1>
+  <p class="lead">Réservé au titulaire du compte. Chaque clé autorise 2 ou 3 téléchargements Word depuis l'humaniseur.</p>
+
+  <section class="card" id="loginCard">
+    <h2 style="margin:0 0 14px;font-size:18px">Connexion</h2>
+    <div class="row">
+      <div><label for="user">Identifiant</label><input id="user" autocomplete="username" placeholder="Idrissa"></div>
+      <div><label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <button class="btn-green" id="loginBtn" style="margin-top:6px">Ouvrir l'espace</button>
+    <p class="hint">Deux tentatives par session. Au-delà, l'accès est suspendu 30 secondes.</p>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="card">
+      <h2 style="margin:0 0 14px;font-size:18px">Générer une clé</h2>
+      <div class="row">
+        <div>
+          <label for="uses">Nombre d'essais autorisés</label>
+          <select id="uses"><option value="2">2 essais</option><option value="3">3 essais</option></select>
+        </div>
+        <div style="display:flex;align-items:flex-end"><button class="btn-gold" id="genBtn">Générer la clé</button></div>
+      </div>
+      <div class="err" id="genErr"></div>
+      <p class="hint">Les clés restent dans ce navigateur : elles ne sont pas envoyées sur un serveur.</p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:18px">Vos clés</h2>
+      <p class="hint" style="margin:0">Cliquez sur une clé pour la copier, puis collez-la dans l'humaniseur avant de télécharger.</p>
+      <div class="keys" id="keys"></div>
+      <div style="margin-top:14px"><button class="btn-ghost" id="resetBtn">Réinitialiser les compteurs</button></div>
+    </div>
+  </section>
+</main>
+<footer>Nimba Watermark Remover — traitement local, aucune donnée transmise.</footer>
+<script src="cles.js?v=1"></script>
+</body>
+</html>
