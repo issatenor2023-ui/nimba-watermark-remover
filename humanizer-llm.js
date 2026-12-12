@@ -254,7 +254,10 @@
         var text = seg.map(function (r) {
           return Array.prototype.slice.call(r.getElementsByTagNameNS(W_NS, "t")).map(function (t) { return t.textContent; }).join("");
         }).join("");
-        if (text.trim()) jobs.push({ runs: seg.slice(), text: text });
+        var t = text.trim();
+        var w = t.split(/\s+/).length;
+        var prose = w >= 6 || /[.!?…]$/.test(t);
+        if (t && prose && !/^(tableau|figure|graphique|annexe|source|liste des)\b/i.test(t)) jobs.push({ runs: seg.slice(), text: text });
         seg = [];
       };
       runs.forEach(function (r) {
