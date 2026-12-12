@@ -442,8 +442,41 @@
       try { await navigator.clipboard.writeText(state.output || $("#outText").textContent); toast("Texte copié."); }
       catch (e) { toast("Copie impossible dans ce navigateur."); }
     });
-    $("#dl").addEventListener("click", async () => {
+    const KEY_STORE = "nimba-keys";
+  function readKeys() {
+    try {
+      const raw = localStorage.getItem(KEY_STORE);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    const seed = { keys: [
+      { k: "NIMBA-A2K7-9QP4", uses: 2, used: 0 },
+      { k: "NIMBA-B8M3-4RT6", uses: 3, used: 0 }
+    ] };
+    try { localStorage.setItem(KEY_STORE, JSON.stringify(seed)); } catch (e) {}
+    return seed;
+  }
+  function useKey() {
+    const input = $("#cle");
+    const label = $("#cleState");
+    const code = (input ? input.value.trim().toUpperCase() : "");
+    if (!code) {
+      if (label) label.textContent = "Entrez une clé d'essai (page « Clés d'essai »).";
+      return false;
+    }
+    const db = readKeys();
+    const row = db.keys.find((r) => r.k === code);
+    if (!row || row.used >= row.uses) {
+      if (label) label.textContent = "Clé inconnue ou épuisée.";
+      return false;
+    }
+    row.used++;
+    try { localStorage.setItem(KEY_STORE, JSON.stringify(db)); } catch (e) {}
+    if (label) label.textContent = "Essai " + row.used + "/" + row.uses + " utilisé.";
+    return true;
+  }
+  $("#dl").addEventListener("click", async () => {
       try {
+        if (!useKey()) { toast("Clé d'essai requise pour télécharger."); return; }
         let blob;
         if (state.docxZip && state.docxXmlNew) {
           state.docxZip.file("word/document.xml", state.docxXmlNew);
