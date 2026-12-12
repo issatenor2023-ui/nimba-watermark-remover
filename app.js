@@ -666,7 +666,7 @@
       if (item.file.size && r.bytesAfter < item.file.size) metrics.push(metric("−<b>" + fmtSize(item.file.size - r.bytesAfter) + "</b>"));
       metrics.push(metric("<b>" + r.ms + " ms</b>"));
       body = '<div class="summary">' + metrics.join("") + "</div>" + reportDetails(item) + previewMarkup(item) +
-        '<div class="file-foot"><a class="btn btn-primary btn-sm" href="' + item.outUrl + '" download="' + esc(item.outName) + '">Télécharger en Word (.docx)</a>' +
+        '<div class="file-foot"><a class="btn btn-primary btn-sm" href="' + item.outUrl + '" download="' + esc(item.outName) + '">' + (r.outKind === "docx" ? "Télécharger en Word (.docx)" : "Télécharger le fichier nettoyé") + '</a>' +
         (r.outKind === "docx" && r.fullText ? '<button class="btn btn-ghost btn-sm" data-humanize="' + item.id + '" type="button">Humaniser dans une autre fenêtre</button>' : "") +
         '<span class="metric">' + esc(item.outName) + "</span></div>";
     }
@@ -847,8 +847,10 @@
     const item = state.items.find((i) => String(i.id) === b.dataset.humanize);
     if (!item || !item.report) return;
     try {
-      localStorage.setItem("nimba-humanize", JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText }));
-      window.open("humanizer.html", "_blank", "noopener");
+      const payload = JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText });
+      localStorage.setItem("nimba-humanize", payload);
+      try { sessionStorage.setItem("nimba-humanize", payload); } catch (e2) {}
+      window.open("humanizer.html?v=13", "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
   $("#cleanBtn").addEventListener("click", runClean);
