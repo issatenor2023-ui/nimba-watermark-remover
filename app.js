@@ -880,6 +880,19 @@
       window.open(target, "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
   });
+  // Licence : 2 essais gratuits par appareil, puis clé à usage unique
+  document.addEventListener("click", (ev) => {
+    const link = ev.target.closest("#fileList a[download]");
+    if (!link || !window.NimbaLicence) return;
+    const res = window.NimbaLicence.consume();
+    if (!res.ok) {
+      ev.preventDefault();
+      toast("Essais épuisés : générez une clé dans l’espace licence.");
+      window.open("cles.html", "_blank", "noopener");
+    } else {
+      toast(res.kind === "trial" ? "Essai gratuit utilisé." : "Clé utilisée.");
+    }
+  });
   $("#cleanBtn").addEventListener("click", runClean);
   $("#zipBtn").addEventListener("click", downloadZip);
   $("#zipBtn2").addEventListener("click", downloadZip);
