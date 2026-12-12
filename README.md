@@ -2,6 +2,8 @@
 
 Application web statique pour retirer les marques de provenance laissées par les outils d'IA sur des documents que vous possédez : caractères Unicode invisibles, propriétés de document Office, miniatures, parties `customXml`, métadonnées XMP / EXIF / C2PA.
 
+Le fichier rendu est un **document Word (.docx)** : les PDF sont convertis en Word (pages fidèles en image ou texte éditable), les textes et images sont habillés en .docx, les DOCX nettoyés restent des .docx.
+
 Tout est traité **dans le navigateur** : aucun fichier n'est envoyé à un serveur.
 
 ## Formats pris en charge
@@ -9,7 +11,7 @@ Tout est traité **dans le navigateur** : aucun fichier n'est envoyé à un serv
 | Famille | Formats | Nettoyage |
 |---|---|---|
 | Word / Office | DOCX, XLSX, PPTX, ODT, EPUB | docProps (auteur, société, titre…), miniatures, customXml, propriétés personnalisées, Unicode invisible dans toutes les parties XML, texte masqué `w:vanish` en option |
-| PDF | PDF | Reconstruction du document (pdf-lib) : dictionnaire Info et XMP non recopiés, objets non référencés supprimés, pages conservées |
+| PDF | PDF → DOCX | Métadonnées effacées, puis conversion Word : pages fidèles (image pleine page) ou texte éditable au choix |
 | Images | PNG, JPG, WEBP (GIF/BMP convertis) | Ré-encodage canvas : EXIF, XMP, C2PA, chunks texte supprimés |
 | Texte | TXT, MD, HTML, CSV, JSON, SVG | Unicode invisible, frontmatter IA, balises `generator` / `data-ai` / commentaires de provenance |
 
