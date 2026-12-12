@@ -63,24 +63,25 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
       <h2 style="margin:0 0 14px;font-size:18px">Générer une clé</h2>
       <div class="row">
         <div>
-          <label for="uses">Nombre d'essais autorisés</label>
-          <select id="uses"><option value="2">2 essais</option><option value="3">3 essais</option></select>
+          <label for="uses">Nombre de clés à générer (1 usage chacune)</label>
+          <select id="uses"><option value="1">1 clé</option><option value="2">2 clés</option><option value="3">3 clés</option></select>
         </div>
         <div style="display:flex;align-items:flex-end"><button class="btn-gold" id="genBtn">Générer la clé</button></div>
       </div>
       <div class="err" id="genErr"></div>
-      <p class="hint">Les clés restent dans ce navigateur : elles ne sont pas envoyées sur un serveur.</p>
+      <p class="hint" id="licState">—</p>
     </div>
 
     <div class="card">
       <h2 style="margin:0 0 6px;font-size:18px">Vos clés</h2>
       <p class="hint" style="margin:0">Cliquez sur une clé pour la copier, puis collez-la dans l'humaniseur avant de télécharger.</p>
       <div class="keys" id="keys"></div>
-      <div style="margin-top:14px"><button class="btn-ghost" id="resetBtn">Réinitialiser les compteurs</button></div>
+      <div style="margin-top:14px"><button class="btn-ghost" id="resetBtn">Rétablir les 2 essais gratuits (test)</button></div>
     </div>
   </section>
 </main>
 <footer>Nimba Watermark Remover — traitement local, aucune donnée transmise.</footer>
-<script src="cles.js?v=1"></script>
+<script src="licence.js?v=1"></script>
+<script src="cles.js?v=2"></script>
 </body>
 </html>
