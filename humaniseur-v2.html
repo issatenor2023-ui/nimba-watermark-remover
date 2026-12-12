@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimba Humaniseur — Réécriture humaine du document</title>
+<meta name="description" content="Réécrit un texte ou un document Word pour retirer les tournures typiques des textes générés par IA, puis l’exporte en .docx.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b3d2e'/%3E%3Cpath d='M18 46V18l28 28V18' fill='none' stroke='%23f5c451' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#0f1c17;--ink2:#3d4f47;--muted:#6b7d74;--paper:#fbfaf6;--card:#fff;--line:#e3e5dd;--green:#0b3d2e;--green2:#12513c;--greenSoft:#e8f2ec;--gold:#d8a72c;--goldSoft:#fdf4d9;--red:#b4322c;--redSoft:#fbeae8;--ok:#1c7a4f;--okSoft:#e6f4ec;--radius:16px;--shadow:0 1px 2px rgba(15,28,23,.06),0 12px 32px rgba(15,28,23,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Inter","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--green2)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;z-index:20;background:rgba(251,250,246,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;height:68px}
+.mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(150deg,#12513c,#0b3d2e);display:grid;place-items:center}
+.mark svg{width:22px;height:22px}
+.brand b{display:block;font-size:16px;line-height:1.1;letter-spacing:-.2px}
+.brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.top .nav{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{appearance:none;border:0;border-radius:11px;padding:11px 16px;font:600 14px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:.15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(11,61,46,.2)}
+.btn-primary:hover:not(:disabled){background:var(--green2);transform:translateY(-1px)}
+.btn-gold{background:var(--gold);color:#2a2107}
+.btn-gold:hover:not(:disabled){filter:brightness(1.04)}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:#b9c6bd}
+.btn-sm{padding:8px 12px;font-size:12.5px;border-radius:9px}
+.hero{padding:40px 0 22px}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--green2);font-weight:700}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.06;letter-spacing:-1px;margin:10px 0 12px;font-weight:800}
+h1 em{font-style:normal;color:var(--green2);background:linear-gradient(180deg,transparent 62%,rgba(216,167,44,.35) 62%)}
+.lead{max-width:70ch;color:var(--ink2);margin:0}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;margin:10px 0 30px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.panel h2{margin:0 0 10px;font-size:16px;letter-spacing:-.2px}
+.drop{border:2px dashed #c9d4cc;border-radius:12px;padding:14px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;background:#f8fbf8;margin-bottom:12px}
+.drop.drag{border-color:var(--gold);background:var(--goldSoft);color:var(--ink2)}
+textarea{width:100%;min-height:300px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.6 "Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+textarea:focus{outline:2px solid rgba(18,81,60,.18);border-color:#9fbcae}
+.opts{display:flex;flex-direction:column;gap:10px}
+label.field{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+select,input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font:13px/1.2 inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+.scorebox{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fcfdfb;margin-top:12px}
+.scoreline{display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:12.5px;color:var(--ink2)}
+.scoreline b{font-size:22px;letter-spacing:-.5px}
+.track{height:7px;border-radius:999px;background:#edf0ea;overflow:hidden;margin:8px 0 4px}
+.track i{display:block;height:100%;background:linear-gradient(90deg,#b4322c,#d8a72c);transition:width .4s}
+.track.good i{background:linear-gradient(90deg,#1c7a4f,#7bbf9b)}
+.metrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.metric{font-size:11.5px;background:#f6f8f5;border:1px solid #edf0ea;padding:5px 8px;border-radius:7px;color:var(--ink2)}
+.metric b{color:var(--ink)}
+.result{margin:10px 0 40px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;align-items:center}
+.seg{display:inline-flex;background:#eef2ee;border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 12px;border-radius:7px;font:600 12.5px/1 inherit;color:var(--ink2);cursor:pointer}
+.seg button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.panes{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f4f6f3}
+.pane{display:none}
+.pane.on{display:block}
+pre{margin:0;padding:16px;background:#fff;white-space:pre-wrap;word-wrap:break-word;font:13.5px/1.7 "Inter","Segoe UI",system-ui,sans-serif;color:#1b2a23;max-height:520px;overflow:auto}
+.foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:80}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.note{font-size:12.5px;color:var(--muted)}
+.legal{background:#f3f6f1;border:1px solid #e3eadf;border-radius:14px;padding:16px 18px;margin:10px 0 34px;font-size:12.5px;color:var(--ink2)}
+footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);font-size:12.5px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="index.html" style="text-decoration:none;color:inherit;display:flex;gap:12px;align-items:center">
+      <span class="mark"><svg viewBox="0 0 64 64"><path d="M18 46V18l28 28V18" fill="none" stroke="#f5c451" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span><b>Nimba Humaniseur</b><span>Réécriture humaine</span></span>
+    </a>
+    <div class="nav">
+      <a class="btn btn-ghost btn-sm" href="index.html">Watermark Remover</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Texte · Word · Export .docx</span>
+    <h1>Réécrivez le document pour qu’il <em>sonne humain</em>.</h1>
+    <p class="lead">L’humaniseur retire les tournures mécaniques des textes produits par IA : formules d’ouverture toutes faites, connecteurs en série, phrases calibrées, tics de vocabulaire. Le sens et les faits sont conservés ; le fichier rendu est un document Word (.docx).</p>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>Texte à humaniser</h2>
+      <label class="drop" id="drop" for="file">Déposez un .docx, .txt ou .md — ou collez le texte ci-dessous</label>
+      <input id="file" type="file" accept=".docx,.docm,.txt,.md,.markdown" style="display:none">
+      <textarea id="input" placeholder="Collez ici le texte à réécrire…"></textarea>
+      <p class="hint" id="srcInfo">Aucun fichier chargé.</p>
+    </div>
+    <aside class="panel">
+      <h2>Réglages</h2>
+      <div class="opts">
+        <div>
+          <label class="field" for="engine">Moteur de réécriture</label>
+          <select id="engine">
+            <option value="llm" selected>IA — réécriture réelle (clé API)</option>
+            <option value="local">Local — règles seulement, hors ligne</option>
+          </select>
+        </div>
+        <div id="llmBox" style="border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfdfb">
+          <label class="field" for="provider">Fournisseur</label>
+          <select id="provider"></select>
+          <label class="field" for="apikey" style="margin-top:8px">Clé API</label>
+          <input id="apikey" type="password" autocomplete="off" placeholder="sk-…">
+          <label class="field" for="model" style="margin-top:8px">Modèle</label>
+          <input id="model" type="text" spellcheck="false">
+          <label class="field" for="apibase" style="margin-top:8px">URL personnalisée</label>
+          <input id="apibase" type="text" spellcheck="false" placeholder="https://…/v1" style="display:none">
+          <div class="row" style="margin-top:8px;align-items:center">
+            <button class="btn btn-ghost btn-sm" id="llmTest" type="button">Tester la clé</button>
+            <span class="note" id="llmState">—</span>
+          </div>
+          <label class="field" for="depth" style="margin-top:8px">Profondeur</label>
+          <select id="depth">
+            <option value="fast" selected>1 passe — rapide (recommandé en gratuit)</option>
+            <option value="standard">2 passes + critique</option>
+            <option value="deep">Profonde — aller-retour anglais</option>
+          </select>
+          <p class="hint" style="margin-top:6px">Le mode « Gratuit, sans clé » fonctionne directement (service public, parfois lent). Votre clé, si vous en mettez une, reste dans ce navigateur.</p>
+        </div>
+        <div>
+          <label class="field" for="level">Niveau (moteur local)</label>
+          <select id="level">
+            <option value="light">Léger — retire les formules évidentes</option>
+            <option value="balanced" selected>Équilibré — formules + rythme des phrases</option>
+            <option value="strong">Fort — variété, coupes et simplifications</option>
+            <option value="deep">Profonde — paraphrase lexicale (anti-filigrane statistique)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="title">Nom du fichier rendu</label>
+          <input id="title" type="text" value="document" spellcheck="false">
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="run">Humaniser le texte</button>
+          <button class="btn btn-ghost" id="clear">Effacer</button>
+        </div>
+        <p class="hint" id="llmProgress"></p>
+      </div>
+      <div class="scorebox">
+        <div class="scoreline"><span>Indice de tournures IA</span><b id="scoreVal">—</b></div>
+        <div class="track" id="track"><i id="trackBar" style="width:0%"></i></div>
+        <div class="metrics" id="metrics"></div>
+      </div>
+      <p class="hint">L’indice mesure les formules repérées, la longueur des phrases et la répétition des ouvertures. C’est un indicateur de style, pas un détecteur certifié.</p>
+    </aside>
+  </section>
+
+  <section class="result" id="result" hidden>
+    <div class="tabs">
+      <span class="seg" id="seg"><button data-v="out" class="on">Texte humanisé</button><button data-v="orig">Original</button></span>
+      <span class="metric" id="delta"></span>
+    </div>
+    <div class="panes">
+      <div class="pane on" data-pane="out"><pre id="outText"></pre></div>
+      <div class="pane" data-pane="orig"><pre id="origText"></pre></div>
+    </div>
+    <div class="foot" style="flex-wrap:wrap;gap:10px">
+      <div style="flex:1 1 100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="note" id="cleState">—</span>
+        <a href="cles.html" style="font-size:13px;color:#0b3d2e">Espace licence</a>
+      </div>
+      <button class="btn btn-gold" id="dl">Télécharger en Word (.docx)</button>
+      <button class="btn btn-ghost" id="copy">Copier le texte</button>
+      <span class="note" id="outName"></span>
+    </div>
+  </section>
+
+  <div class="legal"><b>Ce que fait l’humaniseur.</b> Deux moteurs : le moteur <b>IA</b> réécrit réellement chaque paragraphe par un grand modèle (règles reprises du projet open source blader/humanizer, deux passes et une critique, option aller-retour anglais) ; le moteur <b>local</b> applique seulement des règles de réécriture françaises : suppression des clichés de rédaction automatique, remplacement des connecteurs répétés, variation des débuts de phrase, découpage des phrases trop longues. Il ne réécrit pas le fond, n’ajoute aucun fait et ne garantit pas qu’un détecteur statistique échouera. À utiliser sur des textes que vous avez produits ou que vous êtes autorisé à modifier.</div>
+
+  <section class="legal" style="margin-top:18px">
+    <b>Filigranes statistiques (SynthID-Text, textGrain) : ce que nous faisons, ce que nous ne promettons pas.</b>
+    <p style="margin:10px 0 6px">Ces marques ne sont pas dans les métadonnées mais dans la suite des mots. La recherche publique reconnaît leur fragilité : paraphrase, traduction aller-retour, substitution de synonymes ou simple édition lourde font chuter la détection. Nous appliquons donc :</p>
+    <ul style="margin:0 0 8px 18px;padding:0">
+      <li><b>Nettoyage des couches techniques</b> — Unicode invisible, docProps, XMP/EXIF/C2PA, parties Office (les autres outils s'arrêtent souvent là).</li>
+      <li><b>Réécriture profonde</b> — substitution lexicale encadrée, découpage des phrases longues, variation des ouvertures : la séquence de tokens n'est plus celle du texte marqué.</li>
+    </ul>
+    <p style="margin:0">Nous n'appliquons pas les homoglyphes (lettres cyrilliques imitant le latin) : ils dégradent la recherche, l'accessibilité et la correction orthographique. Et surtout, retirer un filigrane ne rend pas un texte « humain » : les détecteurs de style utilisés par les établissements reposent sur d'autres signaux et ne sont pas concernés. Aucun outil ne peut garantir l'effacement d'un filigrane statistique ; nos résultats sont vérifiables, pas certifiés.</p>
+  </section>
+</main>
+<footer><div class="wrap">Nimba Humaniseur — traitement local, export Word. Inspiré du principe des projets <a href="https://github.com/topics/text-humanizer" target="_blank" rel="noopener">text-humanizer</a>.</div></footer>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="licence.js?v=1"></script>
+<script src="humanizer-app-v4.js?v=1"></script>
+<script src="humanizer-llm-v4.js?v=1"></script>
+</body>
+</html>
