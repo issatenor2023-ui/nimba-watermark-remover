@@ -850,7 +850,7 @@
       const payload = JSON.stringify({ name: item.outName || item.file.name, text: item.report.fullText });
       localStorage.setItem("nimba-humanize", payload);
       try { sessionStorage.setItem("nimba-humanize", payload); } catch (e2) {}
-      let target = "humanizer.html?v=13";
+      let target = "humanizer.html?v=15";
       if (item.report.fullText && item.report.fullText.length < 20000) target += "#t=" + b64EncodeUnicode(item.report.fullText);
       window.open(target, "_blank", "noopener");
     } catch (e) { toast("Ouverture impossible : " + e.message); }
