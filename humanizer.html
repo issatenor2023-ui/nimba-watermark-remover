@@ -103,7 +103,35 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
       <h2>Réglages</h2>
       <div class="opts">
         <div>
-          <label class="field" for="level">Niveau de réécriture</label>
+          <label class="field" for="engine">Moteur de réécriture</label>
+          <select id="engine">
+            <option value="llm" selected>IA — réécriture réelle (clé API)</option>
+            <option value="local">Local — règles seulement, hors ligne</option>
+          </select>
+        </div>
+        <div id="llmBox" style="border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfdfb">
+          <label class="field" for="provider">Fournisseur</label>
+          <select id="provider"></select>
+          <label class="field" for="apikey" style="margin-top:8px">Clé API</label>
+          <input id="apikey" type="password" autocomplete="off" placeholder="sk-…">
+          <label class="field" for="model" style="margin-top:8px">Modèle</label>
+          <input id="model" type="text" spellcheck="false">
+          <label class="field" for="apibase" style="margin-top:8px">URL personnalisée</label>
+          <input id="apibase" type="text" spellcheck="false" placeholder="https://…/v1" style="display:none">
+          <div class="row" style="margin-top:8px;align-items:center">
+            <button class="btn btn-ghost btn-sm" id="llmTest" type="button">Tester la clé</button>
+            <span class="note" id="llmState">—</span>
+          </div>
+          <label class="field" for="depth" style="margin-top:8px">Profondeur</label>
+          <select id="depth">
+            <option value="fast">1 passe — rapide</option>
+            <option value="standard" selected>2 passes + critique</option>
+            <option value="deep">Profonde — aller-retour anglais</option>
+          </select>
+          <p class="hint" style="margin-top:6px">La clé reste dans ce navigateur. Sans clé, utilisez Ollama en local.</p>
+        </div>
+        <div>
+          <label class="field" for="level">Niveau (moteur local)</label>
           <select id="level">
             <option value="light">Léger — retire les formules évidentes</option>
             <option value="balanced" selected>Équilibré — formules + rythme des phrases</option>
@@ -119,6 +147,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
           <button class="btn btn-primary" id="run">Humaniser le texte</button>
           <button class="btn btn-ghost" id="clear">Effacer</button>
         </div>
+        <p class="hint" id="llmProgress"></p>
       </div>
       <div class="scorebox">
         <div class="scoreline"><span>Indice de tournures IA</span><b id="scoreVal">—</b></div>
@@ -149,7 +178,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
     </div>
   </section>
 
-  <div class="legal"><b>Ce que fait l’humaniseur.</b> Il applique des règles de réécriture françaises : suppression des clichés de rédaction automatique, remplacement des connecteurs répétés, variation des débuts de phrase, découpage des phrases trop longues. Il ne réécrit pas le fond, n’ajoute aucun fait et ne garantit pas qu’un détecteur statistique échouera. À utiliser sur des textes que vous avez produits ou que vous êtes autorisé à modifier.</div>
+  <div class="legal"><b>Ce que fait l’humaniseur.</b> Deux moteurs : le moteur <b>IA</b> réécrit réellement chaque paragraphe par un grand modèle (règles reprises du projet open source blader/humanizer, deux passes et une critique, option aller-retour anglais) ; le moteur <b>local</b> applique seulement des règles de réécriture françaises : suppression des clichés de rédaction automatique, remplacement des connecteurs répétés, variation des débuts de phrase, découpage des phrases trop longues. Il ne réécrit pas le fond, n’ajoute aucun fait et ne garantit pas qu’un détecteur statistique échouera. À utiliser sur des textes que vous avez produits ou que vous êtes autorisé à modifier.</div>
 
   <section class="legal" style="margin-top:18px">
     <b>Filigranes statistiques (SynthID-Text, textGrain) : ce que nous faisons, ce que nous ne promettons pas.</b>
@@ -165,6 +194,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="licence.js?v=1"></script>
-<script src="humanizer.js?v=8"></script>
+<script src="humanizer.js?v=9"></script>
+<script src="humanizer-llm.js?v=1"></script>
 </body>
 </html>
