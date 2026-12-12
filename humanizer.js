@@ -420,7 +420,7 @@
     const engine = window.NimbaLLM;
     if (!engine) { toast("Moteur IA non chargé."); return; }
     const cfg = engine.config();
-    const local = /localhost|127\.0\.0\.1/.test(cfg.base || "");
+    const local = /localhost|127\.0\.0\.1|pollinations/.test(cfg.base || "");
     if (!cfg.model || (!cfg.key && !local)) { toast("Choisissez un fournisseur et saisissez votre clé API."); return; }
     const depthEl = document.querySelector("#depth");
     const depth = depthEl ? depthEl.value : "standard";
