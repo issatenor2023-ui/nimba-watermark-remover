@@ -442,41 +442,26 @@
       try { await navigator.clipboard.writeText(state.output || $("#outText").textContent); toast("Texte copié."); }
       catch (e) { toast("Copie impossible dans ce navigateur."); }
     });
-    const KEY_STORE = "nimba-keys";
-  function readKeys() {
-    try {
-      const raw = localStorage.getItem(KEY_STORE);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    const seed = { keys: [
-      { k: "NIMBA-A2K7-9QP4", uses: 2, used: 0 },
-      { k: "NIMBA-B8M3-4RT6", uses: 3, used: 0 }
-    ] };
-    try { localStorage.setItem(KEY_STORE, JSON.stringify(seed)); } catch (e) {}
-    return seed;
+    function licence() { return window.NimbaLicence; }
+  function refreshLicence() {
+    const el = $("#cleState");
+    if (!el || !licence()) return;
+    const s = licence().status();
+    el.textContent = "Essais gratuits : " + s.freeLeft + "/" + s.free + " · clés : " + s.keys;
   }
   function useKey() {
-    const input = $("#cle");
-    const label = $("#cleState");
-    const code = (input ? input.value.trim().toUpperCase() : "");
-    if (!code) {
-      if (label) label.textContent = "Entrez une clé d'essai (page « Clés d'essai »).";
-      return false;
-    }
-    const db = readKeys();
-    const row = db.keys.find((r) => r.k === code);
-    if (!row || row.used >= row.uses) {
-      if (label) label.textContent = "Clé inconnue ou épuisée.";
-      return false;
-    }
-    row.used++;
-    try { localStorage.setItem(KEY_STORE, JSON.stringify(db)); } catch (e) {}
-    if (label) label.textContent = "Essai " + row.used + "/" + row.uses + " utilisé.";
+    if (!licence()) return false;
+    const res = licence().consume();
+    refreshLicence();
+    if (!res.ok) return false;
+    const el = $("#cleState");
+    if (el && res.kind === "trial") el.textContent = "Essai gratuit " + (licence().FREE - res.left) + "/" + licence().FREE + " utilisé.";
     return true;
   }
+  refreshLicence();
   $("#dl").addEventListener("click", async () => {
       try {
-        if (!useKey()) { toast("Clé d'essai requise pour télécharger."); return; }
+        if (!useKey()) { toast("Essais épuisés : générez une clé dans l'espace licence."); window.open("cles.html", "_blank", "noopener"); return; }
         let blob;
         if (state.docxZip && state.docxXmlNew) {
           state.docxZip.file("word/document.xml", state.docxXmlNew);
@@ -491,7 +476,7 @@
         a.download = ($("#title").value.trim() || "document") + "-humanise.docx";
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        toast("Document Word généré.");
+        toast("Document Word généré."); refreshLicence();
       } catch (e) { toast("Export impossible : " + e.message); }
     });
 
