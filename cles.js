@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const LOGIN = { user: "idrissa", pass: "ram@2027" };
+  const H_USER = "2cabf6a3419c906186250f96c1b0f2ed41de6ee4aa5922fd8942eaf115933174";
+  const H_PASS = "cd5e801d509476de02cdb787f2abf13e0af3066bdabbff664f18bf5c0ab12afd";
   const MAX_TRIES = 2;
 
   function lic() { return window.NimbaLicence; }
@@ -15,15 +16,15 @@
     $("#licState").textContent = "Appareil " + s.device.slice(0, 8) + " — essais gratuits : " + s.freeLeft + "/" + s.free + " — clés disponibles : " + s.keys;
   }
 
-  $("#loginBtn").addEventListener("click", () => {
+  $("#loginBtn").addEventListener("click", async () => {
     const now = Date.now();
     if (now < lockedUntil) {
       $("#loginErr").textContent = "Accès suspendu " + Math.ceil((lockedUntil - now) / 1000) + " s.";
       return;
     }
-    const u = $("#user").value.trim().toLowerCase();
-    const p = $("#pass").value.trim().toLowerCase();
-    if (u === LOGIN.user && p === LOGIN.pass) {
+    const u = await lic().sha256($("#user").value.trim().toLowerCase());
+    const p = await lic().sha256($("#pass").value.trim().toLowerCase());
+    if (u === H_USER && p === H_PASS) {
       $("#loginCard").classList.add("hidden");
       $("#panel").classList.remove("hidden");
       renderStatus();
