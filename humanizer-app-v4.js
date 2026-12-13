@@ -414,6 +414,8 @@
   function setPanes(orig, out) {
     $("#origText").textContent = orig;
     $("#outText").textContent = out;
+    const d = document.querySelector("#dl");
+    if (d) d.disabled = !String(out || "").trim();
   }
 
   async function runLLM() {
@@ -511,7 +513,10 @@
       $("#input").value = "";
       state.output = "";
       state.docxZip = null; state.docxXml = null; state.docxXmlNew = null; state.docxNotes = 0;
-      $("#result").hidden = true;
+      setPanes("", "");
+      $("#outName").textContent = "—";
+      $("#delta").textContent = "";
+      $("#seg").hidden = true;
       $("#srcInfo").textContent = "Aucun fichier chargé.";
       renderScore({ hits: 0, avg: 0, dev: 0, repeated: 0, index: 0 }, "");
       $("#scoreVal").textContent = "—";
