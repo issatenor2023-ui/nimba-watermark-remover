@@ -51,6 +51,18 @@ select,input[type=text],input[type=number]{width:100%;padding:9px 10px;border:1p
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .legal{margin:18px 0 40px;font-size:12px;color:var(--muted);line-height:1.5}
 .bar{height:6px;background:#eef0e9;border-radius:99px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.pick{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.elems{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.elems:empty{display:none}
+.el{display:flex;gap:9px;align-items:center;padding:8px 10px;border-top:1px solid #f0f1ec}
+.el:first-child{border-top:0}
+.el img{width:38px;height:38px;object-fit:contain;border-radius:7px;background:#f4f6f0;flex:none}
+.el .nm{flex:1;min-width:0}
+.el .nm input{padding:5px 8px;font-size:13px;border-radius:8px}
+.el .nm .note{font-size:11px;margin-top:2px}
+.el .del{border:0;background:transparent;color:var(--red);cursor:pointer;font-size:18px;line-height:1;padding:2px 4px}
+.el input[type=checkbox]{accent-color:var(--green)}
+.stage canvas.pick{cursor:crosshair}
 kbd{background:#f1f3ee;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px}
 </style>
 </head>
@@ -78,8 +90,19 @@ kbd{background:#f1f3ee;border:1px solid var(--line);border-radius:5px;padding:1p
       <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
       <div class="stage" id="stage"><div class="empty" id="stageEmpty">Aucune image chargée.</div><canvas id="preview" hidden></canvas></div>
       <div class="row" style="margin-top:12px;justify-content:space-between">
-        <div class="seg" id="seg"><button data-v="orig" class="on">Original</button><button data-v="sujet">Sujet détouré</button><button data-v="fond">Fond seul</button></div>
+        <div class="seg" id="seg"><button data-v="orig" class="on">Original</button><button data-v="sujet">Sujet détouré</button><button data-v="fond">Fond seul</button><button data-v="elements">Éléments</button></div>
         <span class="note" id="imgInfo">—</span>
+      </div>
+      <div class="pick">
+        <label class="chk" style="margin-top:0"><input type="checkbox" id="pickMode" checked> <b>Détacher élément par élément</b> — cliquez sur un objet de l'image</label>
+        <label class="field" for="pickTol">Tolérance de la sélection — <span id="pickTolVal">28</span></label>
+        <input id="pickTol" type="range" min="4" max="80" value="28">
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-sm" id="autoSeg" disabled>Tout séparer automatiquement</button>
+          <button class="btn btn-ghost btn-sm" id="clearEl" hidden>Tout effacer</button>
+          <span class="note" id="elInfo">0 élément</span>
+        </div>
+        <div class="elems" id="elemList"></div>
       </div>
     </div>
 
@@ -315,8 +338,10 @@ function loadImage(src,name){
       x.drawImage(img,0,0,w,h);
       state.canvas=c;state.ctx=x;state.w=w;state.h=h;state.data=x.getImageData(0,0,w,h);
       state.bg=null;state.alpha=null;
+      state.elements=[];state.elMask=null;elSeq=0;
+      prepWork();renderElems();
       $("#imgInfo").textContent=img.naturalWidth+" × "+img.naturalHeight+" px"+(sc<1?" (réduit à "+w+" × "+h+")":"");
-      $("#run").disabled=false;
+      $("#run").disabled=false;$("#autoSeg").disabled=false;
       computeMask();render("orig");res();
       res();
     };
@@ -385,6 +410,7 @@ function blur(src,w,h,r){
 function render(mode){
   var c=$("#preview"),ctx=c.getContext("2d");
   c.width=state.w;c.height=state.h;c.hidden=false;$("#stageEmpty").hidden=true;
+  if(mode==="elements"){elementsView(ctx);return;}
   var src=state.data,img=ctx.createImageData(state.w,state.h),dd=img.data;
   for(var i=0;i<state.w*state.h;i++){
     var a=mode==="sujet"?state.alpha[i]/255:(mode==="fond"?(255-state.alpha[i])/255:1);
@@ -429,6 +455,17 @@ function buildPSD(){
     {name:"Fond",rgb:rgb,alpha:fondA},
     {name:"Sujet détouré",rgb:rgb,alpha:sujA}
   ];
+  state.elements.forEach(function(el,idx){
+    var m2=new Uint8Array(w*h);
+    for(var yy=0;yy<h;yy++){
+      var sy=Math.min(state.eh-1,Math.floor(yy*state.eh/h));
+      for(var xx=0;xx<w;xx++){
+        var sx=Math.min(state.ew-1,Math.floor(xx*state.ew/w));
+        m2[yy*w+xx]=el.mask[sy*state.ew+sx];
+      }
+    }
+    layers.push({name:pad2(idx+1)+" · "+el.name,rgb:rgb,alpha:m2,hidden:!el.visible});
+  });
   return {buf:window.NimbaPSD.write(w,h,layers),w:w,h:h};
 }
 
@@ -536,6 +573,12 @@ async function build(){
     prog("Images dérivées…",0.5);
     var origPng=await canvasToBlob(state.canvas,"image/png");
     var sujetPng=await canvasToBlob(detoureCanvas(),"image/png");
+    var elFiles=[];
+    for(var ei=0;ei<state.elements.length;ei++){
+      var el=state.elements[ei];
+      var eb=await canvasToBlob(elementBlobCanvas(el),"image/png");
+      elFiles.push({path:pad2(ei+1)+"-"+slug(el.name)+".png",blob:eb});
+    }
     var web=resizeTo(state.canvas,1600),webBlob=await canvasToBlob(web,"image/webp",0.92);
 
     var thumbs=[];
@@ -557,12 +600,15 @@ async function build(){
     put("calques/"+base+".psd",psd.buf);
     put("images/"+base+"-original.png",origPng);
     put("images/"+base+"-detoure.png",sujetPng);
+    elFiles.forEach(function(f){put("elements/"+f.path,f.blob)});
     put("images/"+base+"-web-1600.webp",webBlob);
     thumbs.forEach(function(t){put("images/"+base+"-"+t.size+".png",t.blob)});
     put("palette/palette.png",palPng);
     put("palette/palette.ase",aseBuf);
     put("palette/palette.json",JSON.stringify(pal.map(function(p){return {hex:p.hex,share:p.share, rgb:p.rgb}}),null,2));
     var infos={application:"Nimba JPEG → PSD",fichier:base,largeur:state.w,hauteur:state.h,psd:{largeur:psd.w,hauteur:psd.h,calques:["Photo de référence (masquée)","Fond","Sujet détouré"]},palette:pal.map(function(p){return p.hex}),genere:new Date().toISOString()};
+    infos.elements=state.elements.map(function(el,i){return {fichier:pad2(i+1)+"-"+slug(el.name)+".png",nom:el.name,largeur:el.bbox.w,hauteur:el.bbox.h,x:el.bbox.x,y:el.bbox.y,part:+(el.share*100).toFixed(1)}});
+    infos.psd.calques=infos.psd.calques.concat(state.elements.map(function(el,i){return pad2(i+1)+" · "+el.name}));
     put("infos.json",JSON.stringify(infos,null,2));
     put("LISEZ-MOI.txt",readme(base,psd,pal));
 
@@ -596,6 +642,7 @@ function readme(base,psd,pal){
     "  images/"+base+"-detoure.png     sujet sur fond transparent",
     "  images/"+base+"-web-1600.webp   version web allégée",
     "  images/"+base+"-<taille>.png    déclinaisons pour le web et les icônes",
+    (state.elements.length? "  elements/<n>-<nom>.png      chaque élément détaché, fond transparent" : ""),
     "  palette/palette.png, .ase, .json   couleurs dominantes",
     "  infos.json                 dimensions et réglages",
     "",
@@ -607,6 +654,7 @@ function readme(base,psd,pal){
     "  1. Photo de référence  : image complète, masquée ; sert de repère.",
     "  2. Fond                : tout sauf le sujet, transparent là où se trouve le sujet.",
     "  3. Sujet détouré       : le sujet seul, avec transparence.",
+    (state.elements.length? "  4+ Un calque par élément détaché (voir elements/)." : ""),
     "  Affichez la photo de référence pour comparer, masquez le fond pour composer.",
     "",
     "PALETTE",
