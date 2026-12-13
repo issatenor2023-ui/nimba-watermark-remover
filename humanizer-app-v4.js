@@ -458,7 +458,33 @@
       toast("Réécriture IA terminée" + (res.reverted ? " — " + res.reverted + " bloc(s) inchangé(s)" : "") + ".");
     } catch (e) {
       console.error(e);
-      toast(e && e.message ? e.message : "Échec de la réécriture IA.");
+      let done = false;
+      try {
+        const lvl = ($("#level") && $("#level").value) || "balanced";
+        if (state.docxXml) {
+          const beforeText = previewFromDocx(state.docxXml);
+          const res2 = humanizeDocxXml(state.docxXml, lvl);
+          state.docxXmlNew = res2.xml;
+          state.original = beforeText;
+          state.output = previewFromDocx(res2.xml);
+          setPanes(beforeText, state.output);
+          renderScore(analyze(state.output), "Indice avant : " + analyze(beforeText).index + "/100");
+          $("#outName").textContent = ($("#title").value.trim() || "document") + "-humanise.docx";
+          done = true;
+        } else {
+          const txt = $("#input").value.trim();
+          if (txt) {
+            const h2 = humanize(txt, lvl);
+            state.original = txt;
+            state.output = h2.text;
+            setPanes(txt, h2.text);
+            renderScore(analyze(h2.text), "Indice avant : " + analyze(txt).index + "/100");
+            $("#outName").textContent = ($("#title").value.trim() || "document") + "-humanise.docx";
+            done = true;
+          }
+        }
+      } catch (e2) { console.error(e2); }
+      toast((e && e.message ? e.message : "Service IA indisponible.") + (done ? " — texte traité par le moteur local, à relire." : ""));
     } finally {
       if (btn) btn.disabled = false;
       if (bar) bar.textContent = "";
