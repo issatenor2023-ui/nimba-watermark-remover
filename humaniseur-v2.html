@@ -33,11 +33,11 @@ header{position:sticky;top:0;z-index:20;background:rgba(251,250,246,.9);backdrop
 h1{font-size:clamp(26px,3.6vw,40px);line-height:1.06;letter-spacing:-1px;margin:10px 0 12px;font-weight:800}
 h1 em{font-style:normal;color:var(--green2);background:linear-gradient(180deg,transparent 62%,rgba(216,167,44,.35) 62%)}
 .lead{max-width:70ch;color:var(--ink2);margin:0}
-.grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr) 300px;gap:16px;align-items:start;margin:10px 0 30px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 292px;gap:16px;align-items:start;margin:10px 0 30px}
 @media(max-width:1180px){.grid{grid-template-columns:1fr 1fr}.grid>aside.panel{grid-column:1/-1}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
 .panel h2{margin:0 0 10px;font-size:16px;letter-spacing:-.2px}
-.drop{border:2px dashed #c9d4cc;border-radius:12px;padding:14px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;background:#f8fbf8;margin-bottom:12px}
+.drop{border:2px dashed #c9d4cc;border-radius:12px;padding:14px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;display:block;background:#f8fbf8;margin-bottom:12px}
 .drop.drag{border-color:var(--gold);background:var(--goldSoft);color:var(--ink2)}
 textarea{width:100%;min-height:300px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.6 "Inter","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
 textarea:focus{outline:2px solid rgba(18,81,60,.18);border-color:#9fbcae}
@@ -72,6 +72,9 @@ pre{margin:0;padding:16px;background:#fff;white-space:pre-wrap;word-wrap:break-w
 .duo{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;align-items:start}
 @media(max-width:820px){.duo{grid-template-columns:1fr}}
 .card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:220px}
+.grid .duo{grid-template-columns:1fr}
+.grid .card{min-height:0}
+.grid .pane pre{max-height:260px;overflow:auto}
 .cardHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .dlbox{display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:center;flex:1}
 .fileicon{font:700 12px/1 ui-monospace,monospace;letter-spacing:.08em;color:#0b3d2e;background:#e8f2ec;border:1px solid #cfe3d7;border-radius:8px;padding:8px 10px}
