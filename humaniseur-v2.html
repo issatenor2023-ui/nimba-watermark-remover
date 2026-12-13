@@ -33,7 +33,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(251,250,246,.9);backdrop
 h1{font-size:clamp(26px,3.6vw,40px);line-height:1.06;letter-spacing:-1px;margin:10px 0 12px;font-weight:800}
 h1 em{font-style:normal;color:var(--green2);background:linear-gradient(180deg,transparent 62%,rgba(216,167,44,.35) 62%)}
 .lead{max-width:70ch;color:var(--ink2);margin:0}
-.grid{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;margin:10px 0 30px}
+.grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr) 300px;gap:16px;align-items:start;margin:10px 0 30px}
+@media(max-width:1180px){.grid{grid-template-columns:1fr 1fr}.grid>aside.panel{grid-column:1/-1}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
 .panel h2{margin:0 0 10px;font-size:16px;letter-spacing:-.2px}
 .drop{border:2px dashed #c9d4cc;border-radius:12px;padding:14px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;background:#f8fbf8;margin-bottom:12px}
@@ -54,7 +55,8 @@ select,input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--line)
 .metrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .metric{font-size:11.5px;background:#f6f8f5;border:1px solid #edf0ea;padding:5px 8px;border-radius:7px;color:var(--ink2)}
 .metric b{color:var(--ink)}
-.result{margin:10px 0 40px}
+.result{margin:0}
+#outText:empty::before{content:"Le texte réécrit s’affichera ici après un clic sur « Humaniser le texte ».";color:var(--muted);font-style:italic}
 .tabs{display:flex;gap:6px;margin-bottom:10px;align-items:center}
 .seg{display:inline-flex;background:#eef2ee;border-radius:9px;padding:3px}
 .seg button{border:0;background:transparent;padding:7px 12px;border-radius:7px;font:600 12.5px/1 inherit;color:var(--ink2);cursor:pointer}
@@ -105,6 +107,37 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
       <textarea id="input" placeholder="Collez ici le texte à réécrire…"></textarea>
       <p class="hint" id="srcInfo">Aucun fichier chargé.</p>
     </div>
+  <section class="result" id="result">
+    <div class="tabs">
+      <span class="seg" id="seg" hidden><button data-v="out" class="on">Texte humanisé</button><button data-v="orig">Original</button></span>
+      <span class="metric" id="delta"></span>
+    </div>
+    <div class="duo">
+      <div class="card">
+        <div class="cardHead"><b>Version humanisée</b><span class="note">texte à relire</span></div>
+        <div class="pane on" data-pane="out"><pre id="outText"></pre></div>
+        <button class="btn btn-ghost" id="copy">Copier le texte</button>
+      </div>
+      <div class="card">
+        <div class="cardHead"><b>Version Word</b><span class="note">fichier .docx</span></div>
+        <div class="dlbox">
+          <span class="fileicon">DOCX</span>
+          <span class="note" id="outName">—</span>
+          <button class="btn btn-gold" id="dl" disabled>Télécharger le document Word</button>
+          <span class="note">Le fichier reprend le texte humanisé, prêt à déposer.</span>
+        </div>
+        <div class="pane" data-pane="orig" hidden><pre id="origText"></pre></div>
+      </div>
+    </div>
+    <div class="foot" style="flex-wrap:wrap;gap:10px">
+      <div style="flex:1 1 100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="note" id="cleState">—</span>
+        <a href="cles.html" style="font-size:13px;color:#0b3d2e">Espace licence</a>
+      </div>
+
+    </div>
+  </section>
+
     <aside class="panel">
       <h2>Réglages</h2>
       <div class="opts">
@@ -161,37 +194,6 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
     </aside>
   </section>
 
-  <section class="result" id="result" hidden>
-    <div class="tabs">
-      <span class="seg" id="seg" hidden><button data-v="out" class="on">Texte humanisé</button><button data-v="orig">Original</button></span>
-      <span class="metric" id="delta"></span>
-    </div>
-    <div class="duo">
-      <div class="card">
-        <div class="cardHead"><b>Version humanisée</b><span class="note">texte à relire</span></div>
-        <div class="pane on" data-pane="out"><pre id="outText"></pre></div>
-        <button class="btn btn-ghost" id="copy">Copier le texte</button>
-      </div>
-      <div class="card">
-        <div class="cardHead"><b>Version Word</b><span class="note">fichier .docx</span></div>
-        <div class="dlbox">
-          <span class="fileicon">DOCX</span>
-          <span class="note" id="outName">—</span>
-          <button class="btn btn-gold" id="dl">Télécharger le document Word</button>
-          <span class="note">Le fichier reprend le texte humanisé, prêt à déposer.</span>
-        </div>
-        <div class="pane" data-pane="orig" hidden><pre id="origText"></pre></div>
-      </div>
-    </div>
-    <div class="foot" style="flex-wrap:wrap;gap:10px">
-      <div style="flex:1 1 100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <span class="note" id="cleState">—</span>
-        <a href="cles.html" style="font-size:13px;color:#0b3d2e">Espace licence</a>
-      </div>
-
-    </div>
-  </section>
-
   <div class="legal"><b>Ce que fait l’humaniseur.</b> Deux moteurs : le moteur <b>IA</b> réécrit réellement chaque paragraphe par un grand modèle (règles reprises du projet open source blader/humanizer, deux passes et une critique, option aller-retour anglais) ; le moteur <b>local</b> applique seulement des règles de réécriture françaises : suppression des clichés de rédaction automatique, remplacement des connecteurs répétés, variation des débuts de phrase, découpage des phrases trop longues. Il ne réécrit pas le fond, n’ajoute aucun fait et ne garantit pas qu’un détecteur statistique échouera. À utiliser sur des textes que vous avez produits ou que vous êtes autorisé à modifier.</div>
 
   <section class="legal" style="margin-top:18px">
@@ -208,7 +210,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="licence.js?v=1"></script>
-<script src="humanizer-app-v4.js?v=4"></script>
+<script src="humanizer-app-v4.js?v=5"></script>
 <script src="humanizer-llm-v4.js?v=4"></script>
 </body>
 </html>
