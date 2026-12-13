@@ -418,6 +418,14 @@
     if (d) d.disabled = !String(out || "").trim();
   }
 
+  function isUnusable(s) {
+    s = String(s || "");
+    if (!s.trim()) return true;
+    if (/(^|\n)\s*\**\s*(compris|bien compris|entendu)\b/i.test(s)) return true;
+    if (/veuillez pr[ée]ciser|mode requis|pr[ée]cisez le mode/i.test(s)) return true;
+    return false;
+  }
+
   async function runLLM() {
     const engine = window.NimbaLLM;
     if (!engine) { toast("Moteur IA non chargé."); return; }
@@ -437,6 +445,7 @@
         state.docxXmlNew = res.xml;
         state.original = beforeText;
         state.output = previewFromDocx(res.xml);
+        if (isUnusable(state.output)) throw new Error("Réponse inutilisable du service gratuit");
         setPanes(beforeText, state.output);
         renderScore(analyze(state.output), "Indice avant : " + analyze(beforeText).index + "/100");
         $("#result").hidden = false;
@@ -450,6 +459,7 @@
       const res = await engine.humanizeText(text, depth, setP);
       state.original = text;
       state.output = res.text;
+      if (isUnusable(res.text)) throw new Error("Réponse inutilisable du service gratuit");
       setPanes(text, res.text);
       renderScore(analyze(res.text), "Indice avant : " + analyze(text).index + "/100");
       $("#result").hidden = false;
