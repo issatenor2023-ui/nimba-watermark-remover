@@ -551,32 +551,35 @@ async function build(){
     var base=state.name.replace(/[^\w\-À-ÿ ]+/g,"").trim()||"image";
     var zip=new JSZip();
     var root=zip.folder(base);
-    root.file("calques/"+base+".psd",psd.buf);
-    root.file("images/"+base+"-original.png",origPng);
-    root.file("images/"+base+"-detoure.png",sujetPng);
-    root.file("images/"+base+"-web-1600.webp",webBlob);
-    thumbs.forEach(function(t){root.file("images/"+base+"-"+t.size+".png",t.blob)});
-    root.file("palette/palette.png",palPng);
-    root.file("palette/palette.ase",aseBuf);
-    root.file("palette/palette.json",JSON.stringify(pal.map(function(p){return {hex:p.hex,share:p.share, rgb:p.rgb}}),null,2));
-    var infos={application:"Nimba JPEG → PSD",fichier:base+"."+(state.name?"jpg":"jpg"),largeur:state.w,hauteur:state.h,psd:{largeur:psd.w,hauteur:psd.h,calques:["Photo de référence (masquée)","Fond","Sujet détouré"]},palette:pal.map(function(p){return p.hex}),genere:new Date().toISOString()};
-    root.file("infos.json",JSON.stringify(infos,null,2));
-    root.file("LISEZ-MOI.txt",readme(base,psd,pal));
+    var track=[];
+    function sizeOf(d){ if(d&&typeof d.size==="number")return d.size; if(d&&d.length!=null)return d.length; return new Blob([d]).size; }
+    function put(p,d){ root.file(p,d); track.push({path:p,size:sizeOf(d)}); }
+    put("calques/"+base+".psd",psd.buf);
+    put("images/"+base+"-original.png",origPng);
+    put("images/"+base+"-detoure.png",sujetPng);
+    put("images/"+base+"-web-1600.webp",webBlob);
+    thumbs.forEach(function(t){put("images/"+base+"-"+t.size+".png",t.blob)});
+    put("palette/palette.png",palPng);
+    put("palette/palette.ase",aseBuf);
+    put("palette/palette.json",JSON.stringify(pal.map(function(p){return {hex:p.hex,share:p.share, rgb:p.rgb}}),null,2));
+    var infos={application:"Nimba JPEG → PSD",fichier:base,largeur:state.w,hauteur:state.h,psd:{largeur:psd.w,hauteur:psd.h,calques:["Photo de référence (masquée)","Fond","Sujet détouré"]},palette:pal.map(function(p){return p.hex}),genere:new Date().toISOString()};
+    put("infos.json",JSON.stringify(infos,null,2));
+    put("LISEZ-MOI.txt",readme(base,psd,pal));
 
     prog("Compression du zip…",0.85);
     var blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
     state.blob=blob;state.zip=zip;
-    var entries=[];zip.forEach(function(p,f){if(!f.dir)entries.push({path:p,size:f._data?f._data.uncompressedSize:0})});
     var list=$("#list");list.innerHTML="";
-    entries.sort(function(a,b){return a.path.localeCompare(b.path)}).forEach(function(e){
+    track.slice().sort(function(a,b){return a.path.localeCompare(b.path)}).forEach(function(e){
       var d=document.createElement("div");d.className="item";
-      d.innerHTML="<b>"+e.path.replace(base+"/","")+"</b><span>"+fmt(e.size)+"</span>";
-      list.appendChild(d);
+      var nm=document.createElement("b");nm.textContent=e.path.replace(base+"/","");
+      var sz=document.createElement("span");sz.textContent=fmt(e.size);
+      d.appendChild(nm);d.appendChild(sz);list.appendChild(d);
     });
-    $("#zipInfo").textContent=entries.length+" fichiers · "+fmt(blob.size);
+    $("#zipInfo").textContent=track.length+" fichiers · "+fmt(blob.size);
     $("#dl").disabled=false;
     $("#dlNote").textContent="Prêt : "+base+"-pack.zip";
-    prog("Terminé — "+entries.length+" fichiers, "+fmt(blob.size),1);
+    prog("Terminé — "+track.length+" fichiers, "+fmt(blob.size),1);
     $("#result").scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){
     console.error(e);toast("Échec : "+(e&&e.message?e.message:"erreur inconnue"));prog("Échec.");
